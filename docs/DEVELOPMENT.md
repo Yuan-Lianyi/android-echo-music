@@ -309,7 +309,7 @@ git branch -d feature/playback
 
 ### 8.5 冲突预防与处理
 
-- 公共文件（`build.gradle.kts`、`libs.versions.toml`、`Song.kt`、`strings.xml`）改动前在群里说一声，且由单点负责人修改
+- 公共文件（`build.gradle.kts`、`libs.versions.toml`、`Playable.kt`、`MusicRepository.kt`、`strings.xml`）改动前在群里说一声，且由单点负责人修改
 - 每天开工先 `git pull`，不要攒一周再合并
 - 冲突在本地解决后重新提交，**禁止 force push 到 `main`**
 - 遇到无法判断的冲突，找对应模块负责人一起解决
