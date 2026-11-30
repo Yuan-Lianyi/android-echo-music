@@ -6,6 +6,7 @@ import com.example.android_echo_music.data.db.dao.PlayHistoryDao
 import com.example.android_echo_music.data.db.dao.PlaylistDao
 import com.example.android_echo_music.data.db.entity.FavoriteEntity
 import com.example.android_echo_music.data.db.entity.PlaylistEntity
+import com.example.android_echo_music.data.model.MusicSource
 import com.example.android_echo_music.data.model.PlayHistory
 import com.example.android_echo_music.data.model.Playlist
 import kotlinx.coroutines.flow.Flow
@@ -14,6 +15,8 @@ import kotlinx.coroutines.flow.map
 
 /**
  * 基于 Room 的歌单、收藏和播放历史实现。
+ *
+ * Room 只存 `mediaId + source`，歌曲详情由 UI 层与 [MusicRepository] 合并。
  */
 class PlaylistRepositoryImpl(
     private val database: EchoMusicDatabase,
@@ -61,38 +64,54 @@ class PlaylistRepositoryImpl(
         playlistDao.deletePlaylistById(playlistId)
     }
 
-    override fun observePlaylistSongIds(playlistId: Long): Flow<List<Long>> {
+    override fun observePlaylistSongIds(playlistId: Long): Flow<List<String>> {
         return playlistDao.observeSongIds(playlistId)
     }
 
-    override suspend fun addSongToPlaylist(playlistId: Long, songId: Long) {
-        playlistDao.addSongToPlaylist(playlistId, songId)
+    override suspend fun addSongToPlaylist(
+        playlistId: Long,
+        mediaId: String,
+        source: MusicSource
+    ) {
+        playlistDao.addSongToPlaylist(playlistId, mediaId, source.name)
     }
 
-    override suspend fun removeSongFromPlaylist(playlistId: Long, songId: Long) {
-        playlistDao.removeSong(playlistId, songId)
+    override suspend fun removeSongFromPlaylist(playlistId: Long, mediaId: String) {
+        playlistDao.removeSong(playlistId, mediaId)
     }
 
-    override fun observeFavoriteSongIds(): Flow<List<Long>> {
-        return favoriteDao.observeFavoriteSongIds()
+    override fun observeFavoriteMediaIds(): Flow<List<String>> {
+        return favoriteDao.observeFavoriteMediaIds()
     }
 
-    override fun observeIsFavorite(songId: Long): Flow<Boolean> {
-        return favoriteDao.observeIsFavorite(songId)
+    override fun observeIsFavorite(mediaId: String): Flow<Boolean> {
+        return favoriteDao.observeIsFavorite(mediaId)
     }
 
-    override suspend fun setFavorite(songId: Long, favorite: Boolean, now: Long) {
+    override suspend fun setFavorite(
+        mediaId: String,
+        source: MusicSource,
+        favorite: Boolean,
+        now: Long
+    ) {
         if (favorite) {
-            favoriteDao.upsert(FavoriteEntity(songId = songId, createdAt = now))
+            favoriteDao.upsert(
+                FavoriteEntity(
+                    mediaId = mediaId,
+                    source = source.name,
+                    createdAt = now
+                )
+            )
         } else {
-            favoriteDao.delete(songId)
+            favoriteDao.delete(mediaId)
         }
     }
 
-    override suspend fun toggleFavorite(songId: Long) {
-        val currentlyFavorite = favoriteDao.isFavorite(songId)
+    override suspend fun toggleFavorite(mediaId: String, source: MusicSource) {
+        val currentlyFavorite = favoriteDao.isFavorite(mediaId)
         setFavorite(
-            songId = songId,
+            mediaId = mediaId,
+            source = source,
             favorite = !currentlyFavorite,
             now = System.currentTimeMillis()
         )
@@ -102,7 +121,8 @@ class PlaylistRepositoryImpl(
         return playHistoryDao.observeHistory().map { entities ->
             entities.map { entity ->
                 PlayHistory(
-                    songId = entity.songId,
+                    mediaId = entity.mediaId,
+                    source = entity.source.toMusicSource(),
                     playedAt = entity.playedAt,
                     playCount = entity.playCount
                 )
@@ -110,8 +130,8 @@ class PlaylistRepositoryImpl(
         }
     }
 
-    override suspend fun recordPlay(songId: Long, playedAt: Long) {
-        playHistoryDao.upsertPlay(songId, playedAt)
+    override suspend fun recordPlay(mediaId: String, source: MusicSource, playedAt: Long) {
+        playHistoryDao.upsertPlay(mediaId, source.name, playedAt)
     }
 
     override suspend fun clearPlayHistory() {
@@ -127,4 +147,8 @@ class PlaylistRepositoryImpl(
             songCount = songCount
         )
     }
+
+    /** 历史数据里出现未知来源时按本地处理，避免一处脏数据导致页面崩溃。 */
+    private fun String.toMusicSource(): MusicSource =
+        MusicSource.values().firstOrNull { it.name == this } ?: MusicSource.LOCAL
 }

@@ -16,7 +16,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.android_echo_music.R
-import com.example.android_echo_music.data.model.Song
+import com.example.android_echo_music.data.model.Playable
 import com.example.android_echo_music.databinding.FragmentSearchBinding
 import com.example.android_echo_music.ui.common.appContainer
 import com.example.android_echo_music.ui.library.SongAdapter
@@ -74,12 +74,12 @@ class SearchFragment : Fragment() {
         }
     }
 
-    private fun playSong(song: Song) {
+    private fun playSong(song: Playable) {
         appContainer.playerController.play(song, viewModel.results.value)
         findNavController().navigate(R.id.action_global_player)
     }
 
-    private fun showAddToPlaylistSheet(song: Song) {
+    private fun showAddToPlaylistSheet(song: Playable) {
         AddToPlaylistSheet.newInstance(song)
             .show(parentFragmentManager, AddToPlaylistSheet.TAG)
     }

@@ -1,5 +1,6 @@
 package com.example.android_echo_music.data.repository
 
+import com.example.android_echo_music.data.model.MusicSource
 import com.example.android_echo_music.data.model.PlayHistory
 import com.example.android_echo_music.data.model.Playlist
 import kotlinx.coroutines.flow.Flow
@@ -7,8 +8,8 @@ import kotlinx.coroutines.flow.Flow
 /**
  * 歌单、收藏与播放历史的数据契约（[B] 维护）。
  *
- * 这里只暴露领域模型和歌曲 ID，不向 UI 暴露 Room Entity / DAO。
- * 歌曲详情由 [MusicRepository] 从 MediaStore 获取后再按 songId 组装。
+ * 这里只暴露领域模型和 `mediaId + source`，不向 UI 暴露 Room Entity / DAO。
+ * 歌曲详情由 [MusicRepository] 从本地 / 网络数据源按 mediaId 组装。
  */
 interface PlaylistRepository {
 
@@ -25,28 +26,31 @@ interface PlaylistRepository {
 
     suspend fun deletePlaylist(playlistId: Long)
 
-    fun observePlaylistSongIds(playlistId: Long): Flow<List<Long>>
+    /** 歌单内的歌曲 mediaId，按歌单内顺序返回。 */
+    fun observePlaylistSongIds(playlistId: Long): Flow<List<String>>
 
-    suspend fun addSongToPlaylist(playlistId: Long, songId: Long)
+    suspend fun addSongToPlaylist(playlistId: Long, mediaId: String, source: MusicSource)
 
-    suspend fun removeSongFromPlaylist(playlistId: Long, songId: Long)
+    suspend fun removeSongFromPlaylist(playlistId: Long, mediaId: String)
 
-    fun observeFavoriteSongIds(): Flow<List<Long>>
+    fun observeFavoriteMediaIds(): Flow<List<String>>
 
-    fun observeIsFavorite(songId: Long): Flow<Boolean>
+    fun observeIsFavorite(mediaId: String): Flow<Boolean>
 
     suspend fun setFavorite(
-        songId: Long,
+        mediaId: String,
+        source: MusicSource,
         favorite: Boolean,
         now: Long = System.currentTimeMillis()
     )
 
-    suspend fun toggleFavorite(songId: Long)
+    suspend fun toggleFavorite(mediaId: String, source: MusicSource)
 
     fun observePlayHistory(): Flow<List<PlayHistory>>
 
     suspend fun recordPlay(
-        songId: Long,
+        mediaId: String,
+        source: MusicSource,
         playedAt: Long = System.currentTimeMillis()
     )
 

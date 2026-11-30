@@ -1,6 +1,6 @@
 package com.example.android_echo_music.playback.queue
 
-import com.example.android_echo_music.data.model.Song
+import com.example.android_echo_music.data.model.Playable
 
 /**
  * 纯逻辑的播放队列（[A] 维护，可单元测试）。
@@ -10,20 +10,21 @@ import com.example.android_echo_music.data.model.Song
  * - 队列内插入 / 移除 / 清空
  * - 顺序模式下计算上一首、下一首在原始列表中的下标
  *
+ * 歌曲用全局唯一的 [Playable.mediaId] 识别，本地歌与网络歌可以混在同一个队列里。
  * 随机播放的真实顺序由 Media3 Player 的内部随机序负责，本类不重复实现。
  */
-class PlayQueue(initialSongs: List<Song> = emptyList()) {
+class PlayQueue(initialSongs: List<Playable> = emptyList()) {
 
-    private var songs: List<Song> = initialSongs.toList()
+    private var songs: List<Playable> = initialSongs.toList()
     private var currentIndex = -1
     private var shuffle = false
 
     /** 当前队列（不可变）。 */
-    val items: List<Song> get() = songs
+    val items: List<Playable> get() = songs
 
     val size: Int get() = songs.size
 
-    val currentSong: Song? get() = songs.getOrNull(currentIndex)
+    val currentPlayable: Playable? get() = songs.getOrNull(currentIndex)
 
     /** 当前歌曲下标，-1 表示尚未播放。 */
     val indexOfCurrent: Int get() = currentIndex
@@ -35,10 +36,10 @@ class PlayQueue(initialSongs: List<Song> = emptyList()) {
      *
      * @return 新的当前下标（从 0 开始，点击的歌永远是第一首）
      */
-    fun startWith(song: Song, list: List<Song>): Int {
+    fun startWith(playable: Playable, list: List<Playable>): Int {
         songs = buildList {
-            add(song)
-            list.forEach { if (it.id != song.id) add(it) }
+            add(playable)
+            list.forEach { if (it.mediaId != playable.mediaId) add(it) }
         }
         currentIndex = 0
         return currentIndex
@@ -51,10 +52,10 @@ class PlayQueue(initialSongs: List<Song> = emptyList()) {
         return true
     }
 
-    /** Media3 切歌后同步真实位置（按歌曲 id 找回）。 */
-    fun moveToSong(songId: Long?): Boolean {
-        if (songId == null) return false
-        val index = songs.indexOfFirst { it.id == songId }
+    /** Media3 切歌后同步真实位置（按 mediaId 找回）。 */
+    fun moveToSong(mediaId: String?): Boolean {
+        if (mediaId == null) return false
+        val index = songs.indexOfFirst { it.mediaId == mediaId }
         if (index < 0) return false
         currentIndex = index
         return true
@@ -66,7 +67,7 @@ class PlayQueue(initialSongs: List<Song> = emptyList()) {
     }
 
     /** 歌曲在队列中的下标，找不到返回 -1。 */
-    fun indexOf(songId: Long): Int = songs.indexOfFirst { it.id == songId }
+    fun indexOf(mediaId: String): Int = songs.indexOfFirst { it.mediaId == mediaId }
 
     /**
      * 下一首的下标：顺序模式循环列表，随机模式返回 -1（交给 Player 随机序）。
@@ -98,17 +99,17 @@ class PlayQueue(initialSongs: List<Song> = emptyList()) {
      *
      * @return 是否插入成功
      */
-    fun insertNext(song: Song): Boolean {
+    fun insertNext(playable: Playable): Boolean {
         if (songs.isEmpty()) {
-            songs = listOf(song)
+            songs = listOf(playable)
             currentIndex = 0
             return true
         }
-        val currentId = currentSong?.id ?: return false
-        val source = songs.filterNot { it.id == song.id }
-        val anchor = source.indexOfFirst { it.id == currentId }
+        val currentId = currentPlayable?.mediaId ?: return false
+        val source = songs.filterNot { it.mediaId == playable.mediaId }
+        val anchor = source.indexOfFirst { it.mediaId == currentId }
         if (anchor < 0) return false
-        songs = source.toMutableList().apply { add(anchor + 1, song) }
+        songs = source.toMutableList().apply { add(anchor + 1, playable) }
         currentIndex = anchor
         return true
     }
@@ -118,7 +119,7 @@ class PlayQueue(initialSongs: List<Song> = emptyList()) {
      *
      * 移除的是当前歌曲时，当前下标落到同一位置的下一条（即「下一首顶上来」）。
      */
-    fun removeAt(index: Int): Song? {
+    fun removeAt(index: Int): Playable? {
         if (index !in songs.indices) return null
         val removed = songs[index]
         songs = songs.filterIndexed { i, _ -> i != index }
@@ -138,10 +139,10 @@ class PlayQueue(initialSongs: List<Song> = emptyList()) {
     }
 
     /** 用一组歌曲重置队列（外部会话改动了媒体项时使用），尽量保持当前歌曲位置。 */
-    fun replaceAll(newSongs: List<Song>) {
-        val currentId = currentSong?.id
+    fun replaceAll(newSongs: List<Playable>) {
+        val currentId = currentPlayable?.mediaId
         songs = newSongs
-        currentIndex = if (currentId != null) songs.indexOfFirst { it.id == currentId } else -1
+        currentIndex = if (currentId != null) songs.indexOfFirst { it.mediaId == currentId } else -1
     }
 
     /** 生成对外快照。 */

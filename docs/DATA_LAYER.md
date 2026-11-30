@@ -2,7 +2,8 @@
 
 > 范围：SAF 文件夹扫描、网络歌曲数据源、Room 数据库、Repository 边界与数据库迁移。
 > 架构决策：见 [ADR 0001](adr/0001-playable-hybrid-music-architecture.md)。
-> 当前代码状态：Room v1 已合入；本文描述的 `Playable`、`scan_folder` 和远程数据源为下一阶段目标设计。
+> 当前代码状态：Room v2 已合入；`Playable`、`scan_folder`、v1 → v2 迁移与本地 / 网络数据源拆分已落地。
+> SAF 扫描与 Retrofit 远程实现仍待接入，当前由 `FakeLocalMusicDataSource`、`FakeRemoteMusicDataSource` 提供演示数据。
 
 ## 1. 数据来源边界
 
@@ -120,20 +121,30 @@ interface Playable {
 
 ### 4.1 本地数据源
 
-建议新增：
+当前：
+
+- `LocalMusicDataSource`：本地扫描契约，只返回 `LocalSong`。
+- `FakeLocalMusicDataSource`：演示数据，SAF 实现完成后删除。
+
+待新增：
 
 - `FolderPicker`：封装 SAF 文件夹选择与持久化授权。
-- `SafMusicSource`：封装 `DocumentsContract` 递归扫描。
+- `SafMusicSource`：封装 `DocumentsContract` 递归扫描，实现 `LocalMusicDataSource`。
 - `AudioMetadataReader`：基于 `MediaMetadataRetriever` 读取元数据。
 - `AudioFileFilter`：封装 MIME、扩展名、时长等过滤规则。
 
 ### 4.2 网络数据源
 
-建议新增：
+当前：
+
+- `RemoteMusicDataSource`：网络分页契约，只返回 `RemoteSong`。
+- `FakeRemoteMusicDataSource`：模拟服务端分页与网络延迟，接入真实服务后删除。
+
+待新增：
 
 - `RemoteMusicApi`：Retrofit 接口定义。
 - `RemoteSongDto`：服务端返回对象。
-- `RemoteMusicDataSource`：分页、搜索、DTO 到 `RemoteSong` 的映射。
+- `RemoteMusicDataSource` 的 Retrofit 实现：分页、搜索、DTO 到 `RemoteSong` 的映射。
 - `ServerConfig`：集中管理 Base URL、超时时间和分页大小。
 
 ### 4.3 Repository
@@ -178,25 +189,24 @@ combine(
 
 ## 7. 数据库迁移
 
-- 当前已合入版本：`1`。
-- 目标版本：`2`。
-- Room schema 已导出到 `app/schemas/.../1.json`，后续需要提交新的 `2.json`。
+- 当前已合入版本：`2`。
+- Room schema 已导出到 `app/schemas/.../1.json` 与 `2.json`。
 
-从 v1 到 v2 的变化：
+从 v1 到 v2 的变化（已通过 `EchoMusicMigrations.MIGRATION_1_2` 实现）：
 
 1. 新增 `scan_folder` 表。
 2. `playlist_song`、`favorite`、`play_history` 的 `songId: Long` 改为 `mediaId: String`，并新增 `source: String`。
-3. 调整相关索引和联合主键。
+3. 旧数据按 `local:<songId>`、`source = 'LOCAL'` 迁移，不丢歌单 / 收藏 / 历史。
+4. 调整索引和联合主键（`playlist_song` 使用 `(playlistId, mediaId)`）。
 
-由于字段类型发生变化，需要显式编写迁移脚本；合并到 `main` 前不应把静默清库作为正式方案。若当前只有开发测试数据，可在评审中说明是否允许破坏性重建，但正式方案仍应提供 Migration。
+迁移通过显式 SQL 完成，不使用 `fallbackToDestructiveMigration`；后续表结构变化继续递增版本并提交 schema。
 
 ## 8. B 的后续顺序
 
-1. 新增 `MusicSource`、`Playable`、`LocalSong`、`RemoteSong`，与 A/C 确认公共契约。
-2. 新增 `AudioFileFilter` 和纯 JVM 单元测试。
-3. 新增 SAF 文件夹选择、持久化授权和 `scan_folder` 表。
-4. 实现 `SafMusicSource` 与元数据读取，替换本地 Fake 数据。
-5. 新增网络权限、Retrofit/OkHttp 依赖和 DTO。
-6. 搭建 Spring Boot 模拟服务，提供分页歌曲接口和示例音频。
-7. 升级 Room 到 v2 并编写迁移。
-8. 歌单、收藏、历史和搜索统一改为 `Playable`。
+1. 新增 `AudioFileFilter` 和纯 JVM 单元测试。
+2. 新增 SAF 文件夹选择、持久化授权和 `scan_folder` 表的读写。
+3. 实现 `SafMusicSource` 与元数据读取，替换 `FakeLocalMusicDataSource`。
+4. 新增网络权限、Retrofit/OkHttp 依赖和 DTO。
+5. 搭建 Spring Boot 模拟服务，提供分页歌曲接口和示例音频。
+6. 用 Retrofit 实现替换 `FakeRemoteMusicDataSource`。
+7. 收藏、历史和搜索统一改为 `Playable` 后接入 UI（数据契约已就绪）。

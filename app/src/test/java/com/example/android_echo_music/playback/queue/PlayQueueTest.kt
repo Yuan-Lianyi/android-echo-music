@@ -1,6 +1,7 @@
 package com.example.android_echo_music.playback.queue
 
-import com.example.android_echo_music.data.model.Song
+import com.example.android_echo_music.data.model.LocalSong
+import com.example.android_echo_music.data.model.RemoteSong
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -10,18 +11,30 @@ import org.junit.Test
 /**
  * [PlayQueue] 的纯逻辑单测（不需要真机）。
  *
- * 覆盖 A 部分 W3 的队列行为：起播顺序、下一首播放、移除、循环、随机模式。
+ * 覆盖 A 部分 W3 的队列行为：起播顺序、下一首播放、移除、循环、随机模式，
+ * 以及本地歌与网络歌混排时按 mediaId 正确识别。
  */
 class PlayQueueTest {
 
-    private fun song(id: Long, title: String = "song-$id") = Song(
-        id = id,
+    private fun song(id: Int, title: String = "song-$id") = LocalSong(
+        mediaId = LocalSong.mediaIdOf("demo-$id"),
         title = title,
         artist = "artist",
         album = "album",
         durationMs = 60_000L,
-        uri = "content://media/external/audio/media/$id"
+        mediaUri = "content://media/external/audio/media/$id"
     )
+
+    private fun remoteSong(id: Int, title: String = "remote-$id") = RemoteSong(
+        mediaId = RemoteSong.mediaIdOf(id.toString()),
+        title = title,
+        artist = "artist",
+        album = "album",
+        durationMs = 60_000L,
+        mediaUri = "https://example.com/audio/$id.mp3"
+    )
+
+    private fun mediaId(id: Int): String = LocalSong.mediaIdOf("demo-$id")
 
     private val list = listOf(song(1), song(2), song(3), song(4))
 
@@ -30,9 +43,12 @@ class PlayQueueTest {
         val queue = PlayQueue()
         queue.startWith(song(3), list)
 
-        assertEquals(listOf(3L, 1L, 2L, 4L), queue.items.map { it.id })
+        assertEquals(
+            listOf(mediaId(3), mediaId(1), mediaId(2), mediaId(4)),
+            queue.items.map { it.mediaId }
+        )
         assertEquals(0, queue.indexOfCurrent)
-        assertEquals(3L, queue.currentSong?.id)
+        assertEquals(mediaId(3), queue.currentPlayable?.mediaId)
     }
 
     @Test
@@ -63,13 +79,19 @@ class PlayQueueTest {
         queue.startWith(song(1), list)
 
         assertTrue(queue.insertNext(song(9)))
-        assertEquals(listOf(1L, 9L, 2L, 3L, 4L), queue.items.map { it.id })
+        assertEquals(
+            listOf(mediaId(1), mediaId(9), mediaId(2), mediaId(3), mediaId(4)),
+            queue.items.map { it.mediaId }
+        )
         assertEquals(0, queue.indexOfCurrent)
 
         // 已经在队列里的歌再插一次，应该被移到当前位置之后而不是出现两份
         assertTrue(queue.insertNext(song(4)))
-        assertEquals(listOf(1L, 4L, 9L, 2L, 3L), queue.items.map { it.id })
-        assertEquals(1, queue.items.count { it.id == 4L })
+        assertEquals(
+            listOf(mediaId(1), mediaId(4), mediaId(9), mediaId(2), mediaId(3)),
+            queue.items.map { it.mediaId }
+        )
+        assertEquals(1, queue.items.count { it.mediaId == mediaId(4) })
     }
 
     @Test
@@ -78,9 +100,9 @@ class PlayQueueTest {
         queue.startWith(song(1), list) // [1,2,3,4]
         queue.moveTo(2) // 当前是 3
 
-        assertEquals(song(2).id, queue.removeAt(1)?.id)
+        assertEquals(mediaId(2), queue.removeAt(1)?.mediaId)
         assertEquals(1, queue.indexOfCurrent)
-        assertEquals(3L, queue.currentSong?.id)
+        assertEquals(mediaId(3), queue.currentPlayable?.mediaId)
     }
 
     @Test
@@ -90,9 +112,12 @@ class PlayQueueTest {
         queue.moveTo(1) // 当前是 2
 
         queue.removeAt(1)
-        assertEquals(listOf(1L, 3L, 4L), queue.items.map { it.id })
+        assertEquals(
+            listOf(mediaId(1), mediaId(3), mediaId(4)),
+            queue.items.map { it.mediaId }
+        )
         assertEquals(1, queue.indexOfCurrent)
-        assertEquals(3L, queue.currentSong?.id)
+        assertEquals(mediaId(3), queue.currentPlayable?.mediaId)
     }
 
     @Test
@@ -103,7 +128,7 @@ class PlayQueueTest {
 
         queue.removeAt(3)
         assertEquals(2, queue.indexOfCurrent)
-        assertEquals(3L, queue.currentSong?.id)
+        assertEquals(mediaId(3), queue.currentPlayable?.mediaId)
     }
 
     @Test
@@ -121,11 +146,27 @@ class PlayQueueTest {
         val queue = PlayQueue()
         queue.startWith(song(1), list)
 
-        assertTrue(queue.moveToSong(4L))
+        assertTrue(queue.moveToSong(mediaId(4)))
         assertEquals(3, queue.indexOfCurrent)
-        assertFalse(queue.moveToSong(404L))
+        assertFalse(queue.moveToSong(LocalSong.mediaIdOf("demo-404")))
         assertFalse(queue.moveToSong(null))
-        assertNull(PlayQueue().currentSong)
+        assertNull(PlayQueue().currentPlayable)
+    }
+
+    @Test
+    fun `local and remote songs with the same numeric suffix stay distinct`() {
+        val local = song(7)
+        val remote = remoteSong(7)
+        val queue = PlayQueue()
+
+        queue.startWith(local, listOf(local, remote))
+
+        assertEquals(2, queue.size)
+        assertEquals(LocalSong.mediaIdOf("demo-7"), queue.items[0].mediaId)
+        assertEquals(RemoteSong.mediaIdOf("7"), queue.items[1].mediaId)
+        assertTrue(queue.moveToSong(remote.mediaId))
+        assertEquals(1, queue.indexOfCurrent)
+        assertEquals(remote, queue.currentPlayable)
     }
 
     @Test
@@ -137,6 +178,6 @@ class PlayQueueTest {
         assertEquals(4, snapshot.songs.size)
         assertEquals(0, snapshot.currentIndex)
         assertEquals(list.sumOf { it.durationMs }, snapshot.totalDurationMs)
-        assertEquals(song(2), snapshot.currentSong)
+        assertEquals(song(2), snapshot.currentPlayable)
     }
 }

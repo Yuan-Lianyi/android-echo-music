@@ -7,15 +7,16 @@ import androidx.room.Index
 /**
  * 歌单与歌曲的多对多关联表。
  *
- * songId 指向系统 MediaStore 中的音频 ID；MediaStore 不是 Room 表，因此不能对它建外键。
+ * 歌曲用 `mediaId + source` 标识（ADR 0001），既能指向 SAF 文档，也能指向网络歌曲；
+ * 这两类歌曲都不是 Room 表，因此不能建歌曲外键。
  * 删除歌单时，关联记录通过外键级联删除。
  */
 @Entity(
     tableName = "playlist_song",
-    primaryKeys = ["playlistId", "songId"],
+    primaryKeys = ["playlistId", "mediaId"],
     indices = [
         Index(value = ["playlistId", "orderIndex"], unique = true),
-        Index(value = ["songId"])
+        Index(value = ["mediaId"])
     ],
     foreignKeys = [
         ForeignKey(
@@ -28,6 +29,8 @@ import androidx.room.Index
 )
 data class PlaylistSongEntity(
     val playlistId: Long,
-    val songId: Long,
+    val mediaId: String,
+    /** `MusicSource.name`：`LOCAL` 或 `REMOTE`。 */
+    val source: String,
     val orderIndex: Int
 )

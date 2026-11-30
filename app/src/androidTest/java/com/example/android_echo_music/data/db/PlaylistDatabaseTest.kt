@@ -17,6 +17,8 @@ import org.junit.runner.RunWith
 
 /**
  * Room 表结构与 DAO 基础行为测试，必须在真机或模拟器上运行。
+ *
+ * v2 起歌曲统一用 `mediaId + source` 标识，见 ADR 0001。
  */
 @RunWith(AndroidJUnit4::class)
 class PlaylistDatabaseTest {
@@ -40,12 +42,12 @@ class PlaylistDatabaseTest {
             PlaylistEntity(name = "通勤歌单", createdAt = 100L)
         )
 
-        database.playlistDao().addSongToPlaylist(playlistId, songId = 10L)
-        database.playlistDao().addSongToPlaylist(playlistId, songId = 10L)
-        database.playlistDao().addSongToPlaylist(playlistId, songId = 20L)
+        database.playlistDao().addSongToPlaylist(playlistId, mediaId = "local:10", source = "LOCAL")
+        database.playlistDao().addSongToPlaylist(playlistId, mediaId = "local:10", source = "LOCAL")
+        database.playlistDao().addSongToPlaylist(playlistId, mediaId = "remote:20", source = "REMOTE")
 
         assertEquals(
-            listOf(10L, 20L),
+            listOf("local:10", "remote:20"),
             database.playlistDao().observeSongIds(playlistId).first()
         )
         assertEquals(2, database.playlistDao().observeSongCount(playlistId).first())
@@ -61,26 +63,32 @@ class PlaylistDatabaseTest {
 
     @Test
     fun favorite_upsertAndDelete() = runBlocking {
-        database.favoriteDao().upsert(FavoriteEntity(songId = 30L, createdAt = 100L))
+        database.favoriteDao().upsert(
+            FavoriteEntity(mediaId = "local:30", source = "LOCAL", createdAt = 100L)
+        )
 
-        assertTrue(database.favoriteDao().isFavorite(30L))
-        assertEquals(listOf(30L), database.favoriteDao().observeFavoriteSongIds().first())
+        assertTrue(database.favoriteDao().isFavorite("local:30"))
+        assertEquals(
+            listOf("local:30"),
+            database.favoriteDao().observeFavoriteMediaIds().first()
+        )
 
-        database.favoriteDao().delete(30L)
+        database.favoriteDao().delete("local:30")
 
-        assertFalse(database.favoriteDao().isFavorite(30L))
-        assertTrue(database.favoriteDao().observeFavoriteSongIds().first().isEmpty())
+        assertFalse(database.favoriteDao().isFavorite("local:30"))
+        assertTrue(database.favoriteDao().observeFavoriteMediaIds().first().isEmpty())
     }
 
     @Test
     fun playHistory_sameSongUpsert_incrementsCountAndUpdatesTime() = runBlocking {
-        database.playHistoryDao().upsertPlay(songId = 40L, playedAt = 100L)
-        database.playHistoryDao().upsertPlay(songId = 40L, playedAt = 200L)
+        database.playHistoryDao().upsertPlay(mediaId = "remote:40", source = "REMOTE", playedAt = 100L)
+        database.playHistoryDao().upsertPlay(mediaId = "remote:40", source = "REMOTE", playedAt = 200L)
 
         val history = database.playHistoryDao().observeHistory().first()
 
         assertEquals(1, history.size)
-        assertEquals(40L, history.single().songId)
+        assertEquals("remote:40", history.single().mediaId)
+        assertEquals("REMOTE", history.single().source)
         assertEquals(200L, history.single().playedAt)
         assertEquals(2, history.single().playCount)
     }

@@ -5,7 +5,8 @@
 > 包名：`com.example.android_echo_music`　模块：单 `:app`（课程项目不拆多模块）
 > 图例：`✔` 已存在　`＋` 待新建　`★` 公共契约（改动需三人确认）　`[A]/[B]/[C]` 模块负责人　`[P2]` 加分项
 
-> **落地状态**：当前已存在 W1/W2 工程骨架、Room v1、UI 页面和 Media3 播放模块；`Playable`、SAF 文件夹扫描和远程数据源为 v2.0 目标结构，实际以仓库代码为准。
+> **落地状态**：`Playable`、`LocalSong`、`RemoteSong`、Room v2、本地 / 网络数据源拆分和首页网络歌单已落地；
+> SAF 文件夹扫描与 Retrofit 远程实现待接入，当前由 `FakeLocalMusicDataSource` / `FakeRemoteMusicDataSource` 提供演示数据。
 
 ---
 
@@ -43,61 +44,63 @@ com.example.android_echo_music/
 │
 ├── data/                         # 【B】数据层：只关心数据从哪来、怎么存，不碰 UI
 │   ├── model/                    # 全组共享的数据契约（只放不可变纯 Kotlin 类型）
-│   │   ├── Playable.kt           ★ ＋ Playable 接口、MusicSource
-│   │   ├── LocalSong.kt          ★ ＋ 本地歌曲模型
-│   │   ├── RemoteSong.kt         ★ ＋ 网络歌曲模型
-│   │   ├── Song.kt               ✔ 旧模型，迁移到 Playable 后删除或仅作过渡
+│   │   ├── Playable.kt           ★ ✔ Playable 接口、MusicSource
+│   │   ├── LocalSong.kt          ★ ✔ 本地歌曲模型（local: 前缀）
+│   │   ├── RemoteSong.kt         ★ ✔ 网络歌曲模型（remote: 前缀）
 │   │   ├── Playlist.kt           ★ 歌单模型
-│   │   └── PlayHistory.kt        ★ 播放历史模型
-│   ├── local/                    # ＋ SAF 授权文件夹与本地扫描
-│   │   ├── FolderPicker.kt           ACTION_OPEN_DOCUMENT_TREE 与持久化授权
-│   │   ├── SafMusicSource.kt         DocumentsContract 递归扫描
-│   │   ├── AudioMetadataReader.kt    MediaMetadataRetriever 元数据读取
-│   │   └── AudioFileFilter.kt        音频 MIME、扩展名、时长过滤（可单测）
-│   ├── remote/                   # ＋ 网络曲库
-│   │   ├── RemoteMusicApi.kt         Retrofit 接口
-│   │   ├── RemoteSongDto.kt          服务端 DTO
-│   │   ├── RemoteMusicDataSource.kt  分页/搜索/DTO 映射
-│   │   └── ServerConfig.kt           Base URL、超时和分页配置
+│   │   └── PlayHistory.kt        ★ 播放历史模型（mediaId + source）
+│   ├── local/                    # 本地歌曲数据源
+│   │   ├── LocalMusicDataSource.kt    ✔ 本地扫描契约
+│   │   ├── FakeLocalMusicDataSource.kt ✔ 演示数据，SAF 实现后删除
+│   │   ├── FolderPicker.kt            ＋ ACTION_OPEN_DOCUMENT_TREE 与持久化授权
+│   │   ├── SafMusicSource.kt          ＋ DocumentsContract 递归扫描
+│   │   ├── AudioMetadataReader.kt     ＋ MediaMetadataRetriever 元数据读取
+│   │   └── AudioFileFilter.kt         ＋ 音频 MIME、扩展名、时长过滤（可单测）
+│   ├── remote/                   # 网络曲库
+│   │   ├── RemoteMusicDataSource.kt   ✔ 网络分页契约
+│   │   ├── FakeRemoteMusicDataSource.kt ✔ 演示数据，接入服务后删除
+│   │   ├── RemoteMusicApi.kt          ＋ Retrofit 接口
+│   │   ├── RemoteSongDto.kt           ＋ 服务端 DTO
+│   │   └── ServerConfig.kt            ＋ Base URL、超时和分页配置
 │   ├── db/                       # Room：只存授权文件夹和用户产生的数据
 │   │   ├── EchoMusicDatabase.kt        Database 定义 + 单例构建
 │   │   ├── entity/
-│   │   │   ├── ScanFolderEntity.kt     ＋ 授权文件夹
+│   │   │   ├── ScanFolderEntity.kt     ✔ 授权文件夹（表已建，SAF 接入后写入）
 │   │   │   ├── PlaylistEntity.kt       ✔ 歌单
-│   │   │   ├── PlaylistSongEntity.kt   ✔ 歌单关联（v2 改为 mediaId + source）
-│   │   │   ├── FavoriteEntity.kt       ✔ 收藏（v2 改为 mediaId + source）
-│   │   │   └── PlayHistoryEntity.kt    ✔ 历史（v2 改为 mediaId + source）
+│   │   │   ├── PlaylistSongEntity.kt   ✔ 歌单关联（v2：mediaId + source）
+│   │   │   ├── FavoriteEntity.kt       ✔ 收藏（v2：mediaId + source）
+│   │   │   └── PlayHistoryEntity.kt    ✔ 历史（v2：mediaId + source）
 │   │   └── dao/
-│   │       ├── ScanFolderDao.kt        ＋ 授权文件夹 DAO
+│   │       ├── ScanFolderDao.kt        ✔ 授权文件夹 DAO
 │   │       ├── PlaylistDao.kt          ✔ 歌单 CRUD、排序更新、关联增删
 │   │       ├── FavoriteDao.kt          ✔ 收藏 DAO
 │   │       └── PlayHistoryDao.kt       ✔ upsert 播放次数、按时间倒序
 │   └── repository/
-│       ├── MusicRepository.kt       ★ 改为本地/远程 Playable 数据接口
-│       ├── MusicRepositoryImpl.kt   ＋ SAF + Remote + 内存缓存/Flow 聚合
-│       ├── PlaylistRepository.kt    ✔ 歌单 / 收藏 / 历史接口
-│       ├── PlaylistRepositoryImpl.kt ✔ Room 实现
-│       └── FakeMusicRepository.kt   ✔ 临时假数据，真实实现完成后删除
+│       ├── MusicRepository.kt       ★ ✔ 本地/远程 Playable 数据接口
+│       ├── MusicRepositoryImpl.kt   ✔ 聚合两个数据源 + 内存 Flow
+│       ├── PlaylistRepository.kt    ✔ 歌单 / 收藏 / 历史接口（mediaId + source）
+│       └── PlaylistRepositoryImpl.kt ✔ Room 实现
 │
 ├── playback/                     # 【A】播放核心：不依赖 ui 包，不直接读 Room
 │   ├── PlaybackService.kt        ✔ MediaSessionService：ExoPlayer + MediaSession
-│   ├── PlayerController.kt       ★ 改为 Playable 控制接口
-│   ├── PlaybackState.kt          ★ 当前播放项改为 Playable，保留缓冲状态
+│   ├── PlayerController.kt       ★ ✔ Playable 控制接口
+│   ├── PlaybackState.kt          ★ ✔ 当前播放项为 Playable，保留缓冲状态
 │   ├── PlayMode.kt               ★ 顺序 / 单曲循环 / 随机
 │   ├── MediaSessionPlayerController.kt ✔ MediaController 封装
 │   ├── queue/
-│   │   ├── PlayQueue.kt          队列改为 List<Playable>
-│   │   └── QueueSnapshot.kt      队列对外快照
+│   │   ├── PlayQueue.kt          ✔ 队列 List<Playable>
+│   │   └── QueueSnapshot.kt      ✔ 队列对外快照
 │   ├── SleepTimer.kt             [P2] 睡眠定时器
 │   └── equalizer/EqualizerController.kt [P2] 五段均衡器
 │
 ├── ui/                           # 【C】界面层：只通过接口拿数据，不直接 new Room/SAF/Retrofit
 │   ├── home/
-│   │   └── HomeFragment.kt       首页：网络推荐曲库
+│   │   ├── HomeFragment.kt       首页：网络推荐曲库（加载/空/错误/重试）
+│   │   └── HomeViewModel.kt      网络歌曲 StateFlow 与刷新
 │   ├── library/
-│   │   ├── SongListFragment.kt   媒体库：本地授权文件夹歌曲
-│   │   ├── SongListViewModel.kt  本地歌曲 StateFlow、扫描进度
-│   │   ├── SongAdapter.kt        列表适配器，数据项改为 Playable
+│   │   ├── SongListFragment.kt   本地音乐：授权文件夹扫描结果
+│   │   ├── SongListViewModel.kt  本地歌曲 StateFlow、扫描
+│   │   ├── SongAdapter.kt        列表适配器（Playable）
 │   │   ├── AlbumFragment.kt      [P2] 专辑聚合
 │   │   ├── ArtistFragment.kt     [P2] 艺术家聚合
 │   │   └── FolderFragment.kt     [P2] 文件夹浏览
