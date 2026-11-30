@@ -2,8 +2,10 @@ package com.example.android_echo_music
 
 import android.content.Context
 import com.example.android_echo_music.data.db.EchoMusicDatabase
-import com.example.android_echo_music.data.repository.FakeMusicRepository
+import com.example.android_echo_music.data.local.FakeLocalMusicDataSource
+import com.example.android_echo_music.data.remote.FakeRemoteMusicDataSource
 import com.example.android_echo_music.data.repository.MusicRepository
+import com.example.android_echo_music.data.repository.MusicRepositoryImpl
 import com.example.android_echo_music.data.repository.PlaylistRepository
 import com.example.android_echo_music.data.repository.PlaylistRepositoryImpl
 import com.example.android_echo_music.playback.PlayerController
@@ -13,7 +15,9 @@ import com.example.android_echo_music.playback.createPlayerController
  * 手写依赖容器（不引入 Hilt）。
  *
  * 替换点：
- * - [musicRepository]：B 后续替换为本地 SAF 与远程网络歌曲的真实实现，UI 不用改。
+ * - [musicRepository]：已按 ADR 0001 拆成本地 / 网络两个数据源；
+ *   B 接入 SAF 扫描与自建 Java 服务时，只替换 [FakeLocalMusicDataSource]
+ *   与 [FakeRemoteMusicDataSource]，UI 与播放层不用改。
  * - [playlistRepository]：Room 已提供歌单、收藏和播放历史持久化能力，UI 后续接入。
  * - [playerController]：A 接管 MediaSession 细节，接口保持不变；
  *   具体实现类的 Media3 细节（含 `@UnstableApi` opt-in）收在
@@ -27,7 +31,10 @@ class AppContainer(context: Context) {
         EchoMusicDatabase.getInstance(appContext)
     }
 
-    val musicRepository: MusicRepository = FakeMusicRepository()
+    val musicRepository: MusicRepository = MusicRepositoryImpl(
+        localDataSource = FakeLocalMusicDataSource(),
+        remoteDataSource = FakeRemoteMusicDataSource()
+    )
 
     val playlistRepository: PlaylistRepository by lazy {
         PlaylistRepositoryImpl(database)

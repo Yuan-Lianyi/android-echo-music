@@ -16,8 +16,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.android_echo_music.R
+import com.example.android_echo_music.data.model.Playable
 import com.example.android_echo_music.data.model.Playlist
-import com.example.android_echo_music.data.model.Song
 import com.example.android_echo_music.databinding.FragmentPlaylistDetailBinding
 import com.example.android_echo_music.ui.common.appContainer
 import com.example.android_echo_music.ui.common.showNameInputDialog
@@ -105,19 +105,19 @@ class PlaylistDetailFragment : Fragment() {
         findNavController().navigate(R.id.action_global_player)
     }
 
-    private fun playSong(song: Song) {
+    private fun playSong(song: Playable) {
         val songs = viewModel.songs.value
         appContainer.playerController.play(song, songs)
         findNavController().navigate(R.id.action_global_player)
     }
 
-    private fun confirmRemoveSong(song: Song) {
+    private fun confirmRemoveSong(song: Playable) {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.playlist_song_remove)
             .setMessage(getString(R.string.playlist_song_remove_message, song.title))
             .setNegativeButton(R.string.action_cancel, null)
             .setPositiveButton(R.string.action_delete) { _, _ ->
-                viewModel.removeSong(song.id)
+                viewModel.removeSong(song.mediaId)
                 toast(getString(R.string.playlist_song_removed))
             }
             .show()

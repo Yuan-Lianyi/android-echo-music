@@ -18,7 +18,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.fragment.findNavController
 import com.example.android_echo_music.R
 import com.example.android_echo_music.common.TimeFormat
-import com.example.android_echo_music.data.model.Song
+import com.example.android_echo_music.data.model.Playable
 import com.example.android_echo_music.databinding.FragmentPlayerBinding
 import com.example.android_echo_music.playback.PlayMode
 import com.example.android_echo_music.playback.PlaybackState
@@ -38,7 +38,7 @@ class PlayerFragment : Fragment() {
 
     private var isUserSeeking = false
     private var rotationAnimator: ObjectAnimator? = null
-    private var lastSongId: Long? = null
+    private var lastMediaId: String? = null
 
     private val viewModel: PlayerViewModel by viewModels {
         viewModelFactory {
@@ -91,12 +91,12 @@ class PlayerFragment : Fragment() {
     }
 
     private fun render(state: PlaybackState) {
-        val song = state.currentSong
+        val song = state.currentPlayable
         binding.titleText.text = song?.title ?: getString(R.string.player_no_song)
         binding.artistText.text = song?.artist.orEmpty()
 
-        if (song?.id != lastSongId) {
-            lastSongId = song?.id
+        if (song?.mediaId != lastMediaId) {
+            lastMediaId = song?.mediaId
             applyCover(song)
             resetVinyl()
         }
@@ -120,7 +120,7 @@ class PlayerFragment : Fragment() {
         binding.modeButton.contentDescription = getString(modeLabel(state.mode))
     }
 
-    private fun applyCover(song: Song?) {
+    private fun applyCover(song: Playable?) {
         val artUri = song?.albumArtUri
         binding.coverArt.loadCoverArt(artUri)
         binding.coverNote.isVisible = artUri.isNullOrBlank()
@@ -160,7 +160,7 @@ class PlayerFragment : Fragment() {
         rotationAnimator?.cancel()
         rotationAnimator = null
         // 视图重建后需要重新套用封面与唱片角度
-        lastSongId = null
+        lastMediaId = null
         _binding = null
         super.onDestroyView()
     }

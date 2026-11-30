@@ -1,37 +1,48 @@
 package com.example.android_echo_music.data.model
 
 /**
- * 可播放内容的公共契约。
+ * 歌曲来源（[B] 维护，全组共享契约）。
  *
- * 本地歌曲和网络歌曲都实现该接口，使播放队列、播放页、歌单、收藏和历史
- * 可以使用统一的数据类型。
+ * 播放层、Room 和 UI 都通过 [Playable.source] 区分本地歌曲与网络歌曲，
+ * 不再用负数 ID 之类的约定隐式表达来源。
+ */
+enum class MusicSource {
+    LOCAL,
+    REMOTE
+}
+
+/**
+ * 统一的播放契约（[B] 维护，A/C 共同评审）。
+ *
+ * 本地歌（SAF 文档）和网络歌（服务端曲库）都实现本接口，
+ * 因此播放队列、歌单、收藏、播放历史与搜索可以共用一套逻辑。
+ *
+ * ID 规则见 ADR 0001：
+ * - 本地：`local:<documentId>`
+ * - 网络：`remote:<serverSongId>`
+ *
+ * Media3 的 `MediaItem.mediaId` 直接使用 [mediaId]，播放层不做任何类型转换。
  */
 interface Playable {
-
-    /** 全局唯一播放 ID；本地歌曲使用 local: 前缀，网络歌曲使用 remote: 前缀。 */
+    /** 全局唯一的媒体 ID（含来源前缀）。 */
     val mediaId: String
 
     /** 歌曲来源。 */
     val source: MusicSource
 
-    /** 歌曲标题。 */
     val title: String
-
-    /** 艺术家。 */
     val artist: String
-
-    /** 专辑名称。 */
     val album: String
 
-    /** 歌曲时长，单位毫秒。 */
+    /** 时长（毫秒）；网络歌曲未知时可为 0。 */
     val durationMs: Long
 
-    /** 可播放地址：本地 SAF content URI 或网络音频 URL。 */
+    /** 可播放地址：本地为 SAF content URI，网络为音频 URL。 */
     val mediaUri: String
 
-    /** 专辑封面地址，可为空。 */
+    /** 封面地址，可为空。 */
     val albumArtUri: String?
 
-    /** 所属文件夹或来源分组。 */
+    /** 所在文件夹 / 分类，列表分组和展示用；网络歌曲可为空串。 */
     val folder: String
 }

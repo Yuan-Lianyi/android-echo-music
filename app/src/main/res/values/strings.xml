@@ -3,20 +3,31 @@
 
     <!-- 底部导航 -->
     <string name="nav_home">首页</string>
-    <string name="nav_library">媒体库</string>
+    <string name="nav_library">本地音乐</string>
     <string name="nav_playlist">歌单</string>
     <string name="nav_search">搜索</string>
     <string name="nav_settings">设置</string>
 
-    <!-- 首页 / 歌曲列表 -->
-    <string name="home_title">Echo Music</string>
-    <string name="home_song_count">%1$d 首歌曲</string>
-    <string name="empty_library">还没有本地音乐\n授权存储权限后即可扫描曲库</string>
+    <!-- 首页 / 网络歌单 -->
+    <string name="home_title">网络推荐</string>
+    <string name="home_refresh">刷新</string>
+    <string name="home_song_count">网络曲库 · %1$d 首歌曲</string>
+    <string name="home_subtitle_loading">正在加载网络曲库…</string>
+    <string name="home_subtitle_empty">网络曲库 · 暂无歌曲</string>
+    <string name="home_subtitle_error">网络曲库 · 加载失败</string>
+    <string name="home_loading">正在加载网络歌曲…</string>
+    <string name="home_empty">网络曲库还没有歌曲\n稍后刷新试试</string>
+    <string name="home_error">网络歌曲加载失败\n请检查网络连接后重试</string>
+
+    <!-- 本地音乐 / 歌曲列表 -->
+    <string name="library_title">本地音乐</string>
+    <string name="library_song_count">%1$d 首本地歌曲</string>
+    <string name="empty_library">还没有本地歌曲\n选择音乐文件夹后即可扫描曲库</string>
     <string name="song_artist_album">%1$s · %2$s</string>
     <string name="cover_description">歌曲封面</string>
 
     <!-- 搜索 -->
-    <string name="search_hint">搜索歌名、艺术家或专辑</string>
+    <string name="search_hint">搜索本地歌名、艺术家或专辑</string>
     <string name="search_empty">没有找到「%1$s」</string>
 
     <!-- 歌单 -->
@@ -45,6 +56,7 @@
     <!-- 通用操作 -->
     <string name="action_confirm">确定</string>
     <string name="action_cancel">取消</string>
+    <string name="action_retry">重试</string>
     <string name="action_rename">重命名</string>
     <string name="action_delete">删除</string>
     <string name="error_name_empty">名称不能为空</string>

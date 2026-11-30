@@ -15,13 +15,17 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.android_echo_music.R
-import com.example.android_echo_music.data.model.Song
+import com.example.android_echo_music.data.model.Playable
 import com.example.android_echo_music.databinding.FragmentSongListBinding
 import com.example.android_echo_music.ui.common.appContainer
 import com.example.android_echo_music.ui.playlist.AddToPlaylistSheet
 import kotlinx.coroutines.launch
 
-/** 媒体库：全部本地歌曲（W1 用假数据，W2 接 MediaStore）。 */
+/**
+ * 本地音乐（媒体库）：只展示用户授权文件夹扫描出的歌曲。
+ *
+ * 与首页的网络歌单分离：这里不请求网络，首页也不展示本地歌曲。
+ */
 class SongListFragment : Fragment() {
 
     private var _binding: FragmentSongListBinding? = null
@@ -57,17 +61,19 @@ class SongListFragment : Fragment() {
                 viewModel.songs.collect { songs ->
                     adapter.submitList(songs)
                     binding.songEmpty.isVisible = songs.isEmpty()
+                    binding.librarySubtitle.text =
+                        getString(R.string.library_song_count, songs.size)
                 }
             }
         }
     }
 
-    private fun playSong(song: Song) {
+    private fun playSong(song: Playable) {
         appContainer.playerController.play(song, viewModel.songs.value)
         findNavController().navigate(R.id.action_global_player)
     }
 
-    private fun showAddToPlaylistSheet(song: Song) {
+    private fun showAddToPlaylistSheet(song: Playable) {
         AddToPlaylistSheet.newInstance(song)
             .show(parentFragmentManager, AddToPlaylistSheet.TAG)
     }
