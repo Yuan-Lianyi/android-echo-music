@@ -1,17 +1,26 @@
 package com.example.android_echo_music.data.model
 
 /**
- * 全组共享的歌曲数据契约（[B] 维护）。
+ * 旧版歌曲模型，作为迁移到 [Playable] 的过渡类型。
  *
- * 字段与 MediaStore 查询列一一对应，不放 UI 状态字段（如 isPlaying）。
+ * 保留现有 Long ID 和 uri 字段，避免一次性破坏播放层与 UI；后续本地和远程
+ * 数据会分别迁移到 [LocalSong]、[RemoteSong]。
  */
 data class Song(
     val id: Long,
-    val title: String,
-    val artist: String,
-    val album: String,
-    val durationMs: Long,
+    override val title: String,
+    override val artist: String,
+    override val album: String,
+    override val durationMs: Long,
     val uri: String,
-    val albumArtUri: String? = null,
-    val folder: String = ""
-)
+    override val albumArtUri: String? = null,
+    override val folder: String = ""
+) : Playable {
+
+    override val mediaId: String = "local:$id"
+
+    override val source: MusicSource = MusicSource.LOCAL
+
+    override val mediaUri: String
+        get() = uri
+}
