@@ -1,8 +1,8 @@
 # 环境配置与提交规范（A 播放核心）
 
-> 适用项目：android-echo-music（Android 本地音乐播放器，课程项目）
+> 适用项目：android-echo-music（本地文件夹 + 网络推荐的 Android 音乐播放器，课程项目）
 > 分支：`feature/playback`　负责模块：`app/src/main/java/com/example/android_echo_music/playback/`
-> 本文档对应 DEVELOPMENT.md 中「A 播放核心：播放引擎与后台」的模块说明
+> 本文档对应 DEVELOPMENT.md 中「A 播放核心：播放引擎与后台」的模块说明；公共播放契约见 [ADR 0001](adr/0001-playable-hybrid-music-architecture.md)
 
 ---
 
@@ -170,9 +170,10 @@ git push -u origin feature/playback
 
 ## 三、A 模块的代码约定
 
-- `playback/` 内**不得**出现 `Fragment`、`ViewModel`、`Room`、`MediaStore` 类型（分层规则见 PROJECT_STRUCTURE.md）
+- `playback/` 内**不得**出现 `Fragment`、`ViewModel`、`Room`、`MediaStore`、`Retrofit` 类型（分层规则见 PROJECT_STRUCTURE.md）
 - 所有 Media3 的 `@UnstableApi` opt-in 只允许出现在 `playback/` 包内，UI 层不受影响
-- 公共契约（`PlayerController`、`PlaybackState`、`PlayMode`）改动必须先和 B、C 确认
+- `PlayerController`、`PlaybackState` 和播放队列统一使用 `Playable`，不再直接依赖旧 `Song`
+- 公共契约（`PlayerController`、`PlaybackState`、`PlayMode`、`Playable`）改动必须先和 B、C 确认
 - 新增队列 / 播放逻辑优先写成纯 Kotlin，放进 `PlayQueue` 并补单测，便于无真机验证
 
 ---

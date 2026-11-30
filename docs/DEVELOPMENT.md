@@ -1,25 +1,27 @@
-# Echo Music 开发文档（项目规划 v0.1）
+# Echo Music 开发文档（项目规划 v0.2）
 
-> 项目：android-echo-music（Android 本地音乐播放器）
+> 项目：android-echo-music（本地文件夹扫描 + 网络推荐曲库的 Android 音乐播放器）
 > 代码仓库：https://github.com/Yuan-Lianyi/android-echo-music
 > 团队：3 人（A 播放核心 / B 数据层 / C 界面与工程化）
 > 文档状态：规划稿，随需求评审更新
+> 架构决策：见 [ADR 0001](adr/0001-playable-hybrid-music-architecture.md)
 
 ---
 
 ## 1. 项目概述
 
-**定位**：一款离线优先的本地音乐播放器，界面简洁、播放稳定，覆盖「扫描 → 浏览 → 播放 → 歌单」的完整闭环。
+**定位**：一款混合架构音乐播放器，本地媒体库由用户主动选择文件夹扫描，首页通过网络服务加载推荐歌曲，覆盖「选择文件夹 → 网络浏览 → 播放 → 歌单」的完整闭环。
 
-**目标用户**：手机里存有本地音频文件、希望不依赖网络和账号即可听歌的用户。
+**目标用户**：既希望播放自己设备中的本地音频，也希望在首页体验网络推荐曲库的用户。
 
 **核心价值**：
-- 无需联网、无需登录，打开即用
+- 本地音频只访问用户授权的文件夹，不默认全量扫描设备
+- 首页网络曲库由自建 Java 服务提供，演示数据和接口可控
 - 播放体验完整：后台播放、通知栏控制、耳机按键、歌词
 - 界面清爽，支持深色模式
 
 **范围边界（明确不做）**：
-- ❌ 在线音乐搜索/流媒体（版权与 API 不可控）
+- ❌ 非官方抓取 QQ 音乐等平台（版权与接口稳定性不可控）
 - ❌ 账号体系、云同步、社交分享
 - ❌ MV/视频播放
 
@@ -36,8 +38,10 @@
 | 目标版本 | compileSdk / targetSdk 37 | 需适配 Android 13+ 通知权限、Android 14+ 前台服务类型 |
 | UI | View 体系（XML + Material 3 + ViewBinding） | 与现有模板一致，降低学习成本；不引入 Compose |
 | 播放 | Media3（ExoPlayer + MediaSessionService） | 官方推荐，后台播放与通知栏控制开箱即用 |
-| 数据 | Room + Repository | 歌单、收藏、播放历史持久化 |
-| 异步 | Kotlin Coroutines + Flow | 扫描、查询、播放状态统一用 Flow 暴露 |
+| 数据 | Room + Repository | 授权文件夹、歌单、收藏、播放历史持久化 |
+| 本地文件 | SAF（Storage Access Framework） | 用户选择文件夹，持久化只读 tree URI，不默认全量扫描 |
+| 网络 | Retrofit + OkHttp | 请求自建 Java 服务，DTO 映射为 `RemoteSong` |
+| 异步 | Kotlin Coroutines + Flow | 扫描、网络请求、播放状态统一用 Flow 暴露 |
 | 图片 | Coil | 专辑封面加载与缓存 |
 | 导航 | Navigation Component | 单 Activity + 多 Fragment |
 | 依赖注入 | 不引入 Hilt（手写单例容器） | 控制复杂度，三人协作成本更低 |
@@ -55,9 +59,9 @@
 
 | 编号 | 功能 | 优先级 | 说明 | 负责人 |
 |---|---|---|---|---|
-| F01 | 本地音乐扫描 | P0 | 读取 MediaStore 音频，首次全量扫描、后续增量扫描；过滤时长 < 30s 的提示音 | B |
-| F02 | 媒体库列表 | P0 | 歌曲列表（标题/艺术家/时长/封面），按标题或添加时间排序 | B |
-| F03 | 权限申请与引导 | P0 | Android 13+ 申请 `READ_MEDIA_AUDIO`，低版本申请 `READ_EXTERNAL_STORAGE`；拒绝后展示引导页 | B |
+| F01 | 本地音乐文件夹扫描 | P0 | 用户通过 SAF 选择文件夹后递归扫描音频，过滤时长 < 30s 的提示音；不自动全量扫描设备 | B |
+| F02 | 媒体库列表 | P0 | 本地歌曲列表（标题/艺术家/时长/封面），按标题或扫描时间排序 | B |
+| F03 | 文件夹授权与引导 | P0 | 使用 `ACTION_OPEN_DOCUMENT_TREE` 选择目录并持久化只读授权；未选择文件夹时展示引导页 | B |
 | F04 | 基础播放控制 | P0 | 播放/暂停、上一首/下一首、进度条拖动、当前播放高亮 | A |
 | F05 | 后台播放 | P0 | MediaSessionService 前台服务，切后台/锁屏不中断 | A |
 | F06 | 通知栏控制 | P0 | 通知显示歌曲信息与封面，支持播放/暂停/切歌；Android 13+ 申请 `POST_NOTIFICATIONS` | A |
@@ -66,8 +70,8 @@
 | F09 | 播放队列 | P1 | 查看当前队列、下一首播放、从队列移除 | A |
 | F10 | 歌单管理 | P1 | 创建/重命名/删除歌单，添加/移除歌曲，歌单详情页 | B |
 | F11 | 收藏 | P1 | 歌曲红心收藏，收藏列表页 | B |
-| F12 | 搜索 | P1 | 按歌曲名/艺术家/专辑/歌单模糊搜索，实时过滤 | B |
-| F13 | 最近播放 | P1 | 记录播放历史，按时间倒序展示 | B |
+| F12 | 搜索 | P1 | 按歌曲名/艺术家/专辑/歌单模糊搜索；本地搜索先落地，后续合并网络搜索 | B |
+| F13 | 最近播放 | P1 | 记录播放历史，按时间倒序展示；通过 `mediaId + source` 区分本地与远程歌曲 | B |
 | F14 | 歌词显示 | P1 | 解析同名 `.lrc` 文件，播放页滚动高亮；无歌词时展示占位 | C |
 | F15 | 深色模式 / 主题 | P1 | 跟随系统 + 手动切换，Material 3 动态取色（Android 12+） | C |
 | F16 | 空状态与错误处理 | P1 | 无音乐、权限拒绝、文件失效（被删除）等场景的友好提示 | C |
@@ -76,23 +80,29 @@
 | F19 | 睡眠定时器 | P2 | 定时停止播放（15/30/60 分钟） | A |
 | F20 | 桌面小组件 | P2 | 4x1 小组件显示当前歌曲并控制播放 | C |
 | F21 | 均衡器 | P2 | 基于 `AudioEffect` 的 5 段均衡器 | A |
-| F22 | 设置页 | P1 | 主题、默认播放模式、扫描目录排除、关于/版本信息 | C |
+| F22 | 设置页 | P1 | 主题、默认播放模式、已授权文件夹管理、关于/版本信息 | C |
+| F23 | 网络推荐曲库 | P0 | 首页通过自建 Java 服务分页加载网络歌曲，展示标题、艺术家、封面和音频地址 | B |
+| F24 | 网络歌曲播放 | P0 | ExoPlayer 直接播放服务端音频 URL，支持加载/缓冲状态和失败提示 | A/B |
 
 ### 3.2 核心用户流程
 
 ```
-首次启动 → 权限申请 → 扫描本地音乐 → 歌曲列表
+首次启动 → 首页加载网络推荐曲库
+   → 媒体库 → 选择音乐文件夹 → 扫描授权目录 → 本地歌曲列表
    → 点击歌曲 → 播放页 → 后台播放/通知栏控制
    → 长按歌曲 → 添加到歌单 / 收藏
-   → 搜索框 → 输入关键词 → 结果列表 → 播放
+   → 搜索框 → 输入关键词 → 本地/网络结果列表 → 播放
 ```
 
 ### 3.3 关键验收标准
 
-- **F01**：500 首歌曲扫描时间 < 5s，扫描过程不阻塞 UI，可显示进度
+- **F01**：只扫描用户选择的文件夹；扫描过程不阻塞 UI，可显示进度，音频文件不复制到 App 私有目录
+- **F03**：杀进程重启后仍保留已授权文件夹的只读访问能力，未授权目录不可访问
 - **F05**：播放中按 Home 键返回桌面、锁屏 10 分钟后音乐不中断
 - **F06**：通知栏封面、歌名、播放状态与 App 内一致，切歌实时刷新
 - **F10**：歌单增删改在杀进程重启后仍然存在（Room 持久化）
+- **F23**：首页可从网络服务分页加载歌曲，网络失败时展示错误/重试状态
+- **F24**：网络歌曲可由 ExoPlayer 流式播放，播放页正确展示缓冲状态
 - **F14**：歌词滚动与音频进度偏差 < 300ms
 - **性能**：歌曲列表 1000 条滚动不掉帧；播放页进入 < 500ms
 
@@ -103,8 +113,8 @@
 | 类别 | 要求 |
 |---|---|
 | 兼容性 | Android 7.0（API 24）~ Android 16（API 36+），重点机型覆盖 2 台真机 |
-| 权限最小化 | 仅申请音频读取与通知权限，不申请存储写入 |
-| 离线可用 | 全部核心功能在飞行模式下可用 |
+| 权限最小化 | 本地文件只申请用户选中目录的 SAF 只读授权；网络功能仅申请 `INTERNET`，不申请存储写入 |
+| 离线可用 | 已授权文件夹、本地播放、歌单和收藏可离线使用；首页网络推荐依赖网络，离线时展示错误状态 |
 | 稳定性 | 连续播放 1 小时无崩溃；异常捕获后不丢失播放队列 |
 | 无障碍 | 所有图标按钮提供 `contentDescription`，对比度符合 Material 规范 |
 | 安装包 | Release APK < 15MB |
@@ -120,7 +130,10 @@ UI (Fragment / Activity, ViewModel)
         ↓ Flow / StateFlow
 Repository (MusicRepository / PlaylistRepository)
         ↓
-Data Sources: MediaStore（本地音频） + Room（歌单/收藏/历史）
+Data Sources:
+  SAF/DocumentsContract（用户授权文件夹）
+  RemoteMusicDataSource（自建 Java 服务）
+  Room（scan_folder / 歌单 / 收藏 / 历史）
         ↕
 Playback: MediaController ←→ MediaSessionService（ExoPlayer）
 ```
@@ -130,19 +143,20 @@ Playback: MediaController ←→ MediaSessionService（ExoPlayer）
 ```
 com.example.android_echo_music
 ├── data/                 # 【B】数据层
-│   ├── local/            #   MediaStore 扫描、权限封装
+│   ├── local/            #   SAF 文件夹选择、DocumentsContract 扫描、元数据读取
+│   ├── remote/           #   Retrofit/OkHttp、DTO、RemoteMusicDataSource
 │   ├── db/               #   Room Entity / Dao / Database
-│   ├── model/            #   Song、Playlist、PlayHistory（公共契约）
+│   ├── model/            #   Playable、LocalSong、RemoteSong、Playlist、PlayHistory
 │   └── repository/       #   MusicRepository、PlaylistRepository
 ├── playback/             # 【A】播放核心
 │   ├── PlaybackService   #   MediaSessionService
-│   ├── PlayerController  #   对外统一控制接口
+│   ├── PlayerController  #   对外统一控制接口，使用 Playable
 │   └── queue/            #   播放队列与模式
 ├── ui/                   # 【C】界面
-│   ├── home/ library/    #   首页、媒体库
+│   ├── home/ library/    #   首页网络曲库、媒体库本地歌曲
 │   ├── player/           #   播放页、歌词
 │   ├── playlist/ search/ #   歌单、搜索
-│   └── settings/         #   设置
+│   └── settings/         #   授权文件夹管理
 └── common/               # 公共工具（三方共用，改动需告知）
 ```
 
@@ -151,29 +165,34 @@ com.example.android_echo_music
 ### 5.3 公共接口约定（第 1 天三人共同确认）
 
 ```kotlin
-// data/model/Song.kt —— 全组共享的数据契约
-data class Song(
-    val id: Long,              // MediaStore ID
-    val title: String,
-    val artist: String,
-    val album: String,
-    val durationMs: Long,
-    val uri: String,
-    val albumArtUri: String?,
+// data/model/Playable.kt —— 全组共享的播放契约
+enum class MusicSource { LOCAL, REMOTE }
+
+interface Playable {
+    val mediaId: String       // 本地：local:<documentId>；远程：remote:<serverSongId>
+    val source: MusicSource
+    val title: String
+    val artist: String
+    val album: String
+    val durationMs: Long
+    val mediaUri: String      // SAF content URI 或网络音频 URL
+    val albumArtUri: String?
     val folder: String
-)
+}
 
 // data/repository/MusicRepository.kt
 interface MusicRepository {
-    fun observeSongs(): Flow<List<Song>>
-    suspend fun refresh(): Int
-    fun search(keyword: String): Flow<List<Song>>
+    fun observeLocalSongs(): Flow<List<Playable>>
+    fun observeRemoteSongs(): Flow<List<Playable>>
+    suspend fun refreshLocalSongs(): Int
+    suspend fun refreshRemoteSongs(page: Int, size: Int): List<Playable>
+    fun searchLocal(keyword: String): Flow<List<Playable>>
 }
 
 // playback/PlayerController.kt —— UI 只依赖此接口
 interface PlayerController {
     val state: StateFlow<PlaybackState>   // 当前歌曲、进度、播放中、模式
-    fun play(song: Song, queue: List<Song>)
+    fun play(playable: Playable, queue: List<Playable>)
     fun toggle()
     fun next()
     fun previous()
@@ -182,7 +201,7 @@ interface PlayerController {
 }
 ```
 
-> 约定：A 和 B 各自先提供「假实现」，C 基于接口开发 UI，第 2 周替换为真实实现，避免互相等待。
+> 约定：`Playable` 是 A/B/C 的公共契约。数据层先提供本地与远程假实现，播放层和 UI 基于接口改造，再逐步替换为真实 SAF 与网络实现。
 
 ---
 
@@ -190,12 +209,13 @@ interface PlayerController {
 
 | 表 | 字段 | 说明 |
 |---|---|---|
+| `scan_folder` | treeUri, displayName, selectedAt, lastScannedAt | 用户授权扫描的文件夹 |
 | `playlist` | id, name, coverUri, createdAt | 歌单 |
-| `playlist_song` | playlistId, songId, orderIndex | 歌单-歌曲关联（多对多） |
-| `favorite` | songId, createdAt | 收藏 |
-| `play_history` | songId, playedAt, playCount | 播放历史与次数 |
+| `playlist_song` | playlistId, mediaId, source, orderIndex | 歌单-歌曲关联（多对多） |
+| `favorite` | mediaId, source, createdAt | 收藏 |
+| `play_history` | mediaId, source, playedAt, playCount | 播放历史与次数 |
 
-歌曲元数据不落库，实时读 MediaStore；Room 只存用户产生的数据，避免与系统媒体库不同步。
+歌曲音频和完整元数据不落库；本地文件通过 SAF 授权 URI 读取，远程歌曲通过网络服务实时获取。Room 只存授权文件夹和用户产生的数据。
 
 ---
 
@@ -203,10 +223,10 @@ interface PlayerController {
 
 | 周次 | 目标 | A 播放 | B 数据 | C 界面/工程 | 交付物 |
 |---|---|---|---|---|---|
-| W1 | 骨架跑通 | Media3 接入，假数据播放 | MediaStore 扫描 + 假 Repository | 导航骨架 + 列表页 + ViewBinding | 可点击列表并出声的 Demo |
-| W2 | 核心闭环 | 后台播放、通知栏、播放模式 | 真实扫描、Room、歌单 CRUD | 播放页、歌单页、搜索页 | 完整「扫描→播放→建歌单」链路 |
-| W3 | 体验完善 | 队列、耳机按键、音频焦点 | 收藏、最近播放、搜索优化 | 歌词、深色模式、空状态 | 可提交测试的 Beta |
-| W4 | 收尾 | 稳定性修复、性能优化 | 数据一致性修复 | 图标/主题打磨、Release 打包 | Release APK + 演示视频 + 答辩 PPT |
+| W1 | 骨架跑通 | Media3 接入，假数据播放 | 假 Repository 与公共模型 | 导航骨架 + 列表页 + ViewBinding | 可点击列表并出声的 Demo |
+| W2 | 数据与界面地基 | 后台播放、通知栏、播放模式、播放队列 | Room v1、歌单/收藏/历史 Repository | 播放页、歌单页、搜索页 | 可运行的本地播放与歌单基础链路 |
+| W3 | 混合架构改造 | PlayerController 改为 Playable，支持网络 URL 播放 | SAF 文件夹扫描、RemoteMusicDataSource、Room 迁移 | 首页网络曲库、授权文件夹入口、空/错误状态 | 本地文件夹 + 网络推荐可联调 Beta |
+| W4 | 收尾 | 稳定性修复、缓冲与异常处理 | 数据一致性、迁移和搜索合并 | 图标/主题打磨、Release 打包 | Release APK + 演示视频 + 答辩 PPT |
 
 **每周固定节点**：周一需求对齐（30min）→ 周三中期联调 → 周五合并到 `main` 并打 tag。
 
@@ -318,11 +338,13 @@ git push origin main
 
 | 风险 | 影响 | 应对 |
 |---|---|---|
-| 权限适配踩坑（Android 13/14 差异） | F01/F03 阻塞 | W1 先做权限专项验证，用两台不同系统版本真机 |
+| SAF 授权和文档 URI 兼容问题 | F01/F03 阻塞 | 优先验证 `ACTION_OPEN_DOCUMENT_TREE`、持久化授权和递归扫描，用不同系统版本真机测试 |
+| 网络服务不可用或地址变化 | F23/F24 阻塞 | 服务地址集中配置；模拟器使用 `10.0.2.2`，真机使用局域网 IP；提供重试状态 |
+| 明文 HTTP 被系统限制 | 网络歌曲无法播放 | 使用 HTTPS 或配置网络安全配置，仅 Debug 环境允许明文地址 |
 | 后台播放被系统杀 | F05 不达标 | 前台服务 + `mediaPlayback` 类型声明；关闭电池优化引导 |
 | 歌词文件缺失 | F14 无法演示 | 内置 2 首带 `.lrc` 的示例音频；无歌词时展示「暂无歌词」 |
 | 大列表卡顿 | 体验差 | Paging 3 或 RecyclerView DiffUtil + 封面缩略图 |
-| 三人合并冲突 | 进度延误 | 严格按包归属提交，公共文件单点负责 |
+| 三人合并冲突 | 进度延误 | 严格按包归属提交，公共契约通过 ADR 和 PR 评审 |
 | 时间不足 | P1 功能缺失 | 优先保 P0，P2 直接砍；W3 结束做一次范围裁剪 |
 
 ---
@@ -340,8 +362,8 @@ git push origin main
 
 ## 附录：功能优先级速览
 
-- **P0（6 项，F01–F07）**：扫描、列表、权限引导、基础播放、后台播放、通知栏控制、播放模式
+- **P0（9 项，F01–F07、F23–F24）**：文件夹扫描、本地列表、授权引导、基础播放、后台播放、通知栏控制、播放模式、网络推荐、网络播放
 - **P1（9 项，F08–F16、F22）**：播放页、队列、歌单、收藏、搜索、最近播放、歌词、深色模式、空状态、设置
 - **P2（5 项，F17–F21）**：专辑/艺术家视图、文件夹视图、睡眠定时、桌面小组件、均衡器
 
-> 说明：本文档基于「本地音乐播放器」的常规需求拟定。若课程有指定功能点（如必须实现在线音乐或特定 UI 效果），请在需求评审时补充并调整优先级。
+> 说明：本文档已按「本地文件夹 + 网络推荐」混合架构调整。后续若继续变更公共契约，应先新增 ADR，再更新本文档和结构文档。
