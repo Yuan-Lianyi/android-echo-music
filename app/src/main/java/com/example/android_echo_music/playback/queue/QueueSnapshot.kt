@@ -1,6 +1,6 @@
 package com.example.android_echo_music.playback.queue
 
-import com.example.android_echo_music.data.model.Song
+import com.example.android_echo_music.data.model.Playable
 
 /**
  * 播放队列快照（[A] 维护，UI 只读）。
@@ -14,7 +14,7 @@ import com.example.android_echo_music.data.model.Song
  */
 data class QueueSnapshot(
     /** 队列里的歌曲，顺序与用户点击列表时一致。 */
-    val songs: List<Song> = emptyList(),
+    val songs: List<Playable> = emptyList(),
     /** 当前歌曲在 [songs] 中的下标，-1 表示还没有播放。 */
     val currentIndex: Int = -1,
     /** 是否处于随机播放。 */
@@ -24,7 +24,7 @@ data class QueueSnapshot(
     val isEmpty: Boolean get() = songs.isEmpty()
 
     /** 当前歌曲。 */
-    val currentSong: Song? get() = songs.getOrNull(currentIndex)
+    val currentPlayable: Playable? get() = songs.getOrNull(currentIndex)
 
     /** 总时长（毫秒），队列页底部统计用。 */
     val totalDurationMs: Long get() = songs.sumOf { it.durationMs }

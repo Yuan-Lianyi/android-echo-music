@@ -2,11 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 音频读取：Android 13+ 用 READ_MEDIA_AUDIO，24~32 用 READ_EXTERNAL_STORAGE -->
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
+    <!-- 网络曲库：首页通过网络服务加载推荐歌曲（当前为演示数据源，接口已预留） -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- 本地音频只通过 SAF 授权文件夹读取，不申请全设备音频读取权限 -->
 
     <!-- 播放通知与前台服务（Android 13+ 通知需运行时授权，Android 14+ 需声明服务类型） -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

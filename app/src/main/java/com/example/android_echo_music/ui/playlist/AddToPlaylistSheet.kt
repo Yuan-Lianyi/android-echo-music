@@ -14,8 +14,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.android_echo_music.R
+import com.example.android_echo_music.data.model.MusicSource
+import com.example.android_echo_music.data.model.Playable
 import com.example.android_echo_music.data.model.Playlist
-import com.example.android_echo_music.data.model.Song
 import com.example.android_echo_music.databinding.SheetAddToPlaylistBinding
 import com.example.android_echo_music.ui.common.appContainer
 import com.example.android_echo_music.ui.common.showNameInputDialog
@@ -25,7 +26,8 @@ import kotlinx.coroutines.launch
 /**
  * 「添加到歌单」底部弹层（[C] 维护）。
  *
- * 入口：媒体库 / 首页 / 搜索结果里长按歌曲。支持加入已有歌单，或新建歌单并直接加入。
+ * 入口：本地音乐 / 首页网络曲库 / 搜索结果里长按歌曲。
+ * 支持加入已有歌单，或新建歌单并直接加入；歌曲按 `mediaId + source` 持久化。
  */
 class AddToPlaylistSheet : BottomSheetDialogFragment() {
 
@@ -34,7 +36,13 @@ class AddToPlaylistSheet : BottomSheetDialogFragment() {
 
     private lateinit var adapter: PlaylistAdapter
 
-    private val songId: Long get() = requireArguments().getLong(ARG_SONG_ID)
+    private val mediaId: String
+        get() = requireArguments().getString(ARG_MEDIA_ID).orEmpty()
+
+    private val source: MusicSource
+        get() = requireArguments().getString(ARG_SOURCE)
+            ?.let { name -> MusicSource.values().firstOrNull { it.name == name } }
+            ?: MusicSource.LOCAL
 
     private val viewModel: AddToPlaylistViewModel by viewModels {
         viewModelFactory {
@@ -65,7 +73,7 @@ class AddToPlaylistSheet : BottomSheetDialogFragment() {
                 titleRes = R.string.playlist_create,
                 hintRes = R.string.playlist_create_hint
             ) { name ->
-                viewModel.createPlaylistAndAdd(name, songId) { result ->
+                viewModel.createPlaylistAndAdd(name, mediaId, source) { result ->
                     result.onSuccess {
                         toast(getString(R.string.playlist_added, name))
                         dismissAllowingStateLoss()
@@ -87,7 +95,7 @@ class AddToPlaylistSheet : BottomSheetDialogFragment() {
     }
 
     private fun addToPlaylist(playlist: Playlist) {
-        viewModel.addToPlaylist(playlist.id, songId) { result ->
+        viewModel.addToPlaylist(playlist.id, mediaId, source) { result ->
             result.onSuccess {
                 toast(getString(R.string.playlist_added, playlist.name))
                 dismissAllowingStateLoss()
@@ -114,14 +122,16 @@ class AddToPlaylistSheet : BottomSheetDialogFragment() {
     companion object {
         const val TAG = "AddToPlaylistSheet"
 
-        private const val ARG_SONG_ID = "songId"
+        private const val ARG_MEDIA_ID = "mediaId"
+        private const val ARG_SOURCE = "source"
         private const val ARG_SONG_TITLE = "songTitle"
 
         /** 统一入口，标题只用于弹层副标题展示。 */
-        fun newInstance(song: Song): AddToPlaylistSheet = AddToPlaylistSheet().apply {
+        fun newInstance(playable: Playable): AddToPlaylistSheet = AddToPlaylistSheet().apply {
             arguments = Bundle().apply {
-                putLong(ARG_SONG_ID, song.id)
-                putString(ARG_SONG_TITLE, song.title)
+                putString(ARG_MEDIA_ID, playable.mediaId)
+                putString(ARG_SOURCE, playable.source.name)
+                putString(ARG_SONG_TITLE, playable.title)
             }
         }
     }

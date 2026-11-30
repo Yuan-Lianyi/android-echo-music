@@ -13,15 +13,15 @@ interface FavoriteDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(favorite: FavoriteEntity)
 
-    @Query("DELETE FROM favorite WHERE songId = :songId")
-    suspend fun delete(songId: Long)
+    @Query("DELETE FROM favorite WHERE mediaId = :mediaId")
+    suspend fun delete(mediaId: String)
 
-    @Query("SELECT EXISTS(SELECT 1 FROM favorite WHERE songId = :songId)")
-    fun observeIsFavorite(songId: Long): Flow<Boolean>
+    @Query("SELECT EXISTS(SELECT 1 FROM favorite WHERE mediaId = :mediaId)")
+    fun observeIsFavorite(mediaId: String): Flow<Boolean>
 
-    @Query("SELECT EXISTS(SELECT 1 FROM favorite WHERE songId = :songId)")
-    suspend fun isFavorite(songId: Long): Boolean
+    @Query("SELECT EXISTS(SELECT 1 FROM favorite WHERE mediaId = :mediaId)")
+    suspend fun isFavorite(mediaId: String): Boolean
 
-    @Query("SELECT songId FROM favorite ORDER BY createdAt DESC")
-    fun observeFavoriteSongIds(): Flow<List<Long>>
+    @Query("SELECT mediaId FROM favorite ORDER BY createdAt DESC")
+    fun observeFavoriteMediaIds(): Flow<List<String>>
 }

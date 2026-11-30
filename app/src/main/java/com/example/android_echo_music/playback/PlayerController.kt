@@ -1,21 +1,22 @@
 package com.example.android_echo_music.playback
 
-import com.example.android_echo_music.data.model.Song
+import com.example.android_echo_music.data.model.Playable
 import com.example.android_echo_music.playback.queue.QueueSnapshot
 import kotlinx.coroutines.flow.StateFlow
 
 /**
  * 对外唯一播放控制接口（[A] 维护）。
  *
- * 约定：UI 只依赖本接口，不出现 ExoPlayer / MediaController 类型。
+ * 约定：UI 只依赖本接口，不出现 ExoPlayer / MediaController 类型，
+ * 也不区分本地歌与网络歌——两者统一用 [Playable] 表达。
  */
 interface PlayerController {
 
     /** 当前播放状态，UI 用 collect 订阅。 */
     val state: StateFlow<PlaybackState>
 
-    /** 播放 [song]，并以 [queue] 作为当前播放队列。 */
-    fun play(song: Song, queue: List<Song>)
+    /** 播放 [playable]，并以 [queue] 作为当前播放队列。 */
+    fun play(playable: Playable, queue: List<Playable>)
 
     /** 播放 / 暂停切换。 */
     fun toggle()
@@ -44,8 +45,8 @@ interface PlayerController {
     /** 队列快照；UI 的队列页直接渲染它，不接触 Media3 类型。 */
     val queue: StateFlow<QueueSnapshot>
 
-    /** 「下一首播放」：把 [song] 插到当前歌曲之后；队列为空时直接开始播放。 */
-    fun playNext(song: Song)
+    /** 「下一首播放」：把 [playable] 插到当前歌曲之后；队列为空时直接开始播放。 */
+    fun playNext(playable: Playable)
 
     /** 从队列移除第 [index] 首；移除的是当前歌曲时自动播放下一首。 */
     fun removeFromQueue(index: Int)

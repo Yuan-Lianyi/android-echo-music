@@ -9,7 +9,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
-import com.example.android_echo_music.data.model.Song
+import com.example.android_echo_music.data.model.Playable
 import com.example.android_echo_music.playback.PlaybackCommands.applyTo
 import com.example.android_echo_music.playback.PlaybackCommands.readMode
 import com.example.android_echo_music.playback.queue.PlayQueue
@@ -53,7 +53,7 @@ class MediaSessionPlayerController(context: Context) : PlayerController {
     private var progressJob: Job? = null
 
     /** 连接完成前收到的播放请求，连接成功后补发，避免首次点击丢事件。 */
-    private var pendingPlay: Pair<Song, List<Song>>? = null
+    private var pendingPlay: Pair<Playable, List<Playable>>? = null
 
     /** 防止「同步队列 → Player 变化 → 再次同步」的回环。 */
     private var isSyncingToPlayer = false
@@ -81,23 +81,23 @@ class MediaSessionPlayerController(context: Context) : PlayerController {
             connected.addListener(listener)
             syncQueueFromPlayer(connected)
             syncState(connected)
-            pendingPlay?.let { (song, songs) ->
+            pendingPlay?.let { (playable, playables) ->
                 pendingPlay = null
-                play(song, songs)
+                play(playable, playables)
             }
         }, ContextCompat.getMainExecutor(appContext))
     }
 
     // ---------------------------------------------------------------- 播放控制
 
-    override fun play(song: Song, queue: List<Song>) {
+    override fun play(playable: Playable, queue: List<Playable>) {
         val player = controller
         if (player == null) {
-            pendingPlay = song to queue
+            pendingPlay = playable to queue
             return
         }
         // 点击的歌曲排到最前，其余保持列表顺序（本地播放器的常见行为）
-        playQueue.startWith(song, queue)
+        playQueue.startWith(playable, queue)
         player.setMediaItems(
             playQueue.items.map { it.toMediaItem() },
             playQueue.indexOfCurrent,
@@ -163,14 +163,14 @@ class MediaSessionPlayerController(context: Context) : PlayerController {
 
     // ---------------------------------------------------------------- 播放队列
 
-    override fun playNext(song: Song) {
+    override fun playNext(playable: Playable) {
         val player = controller ?: return
         if (playQueue.size == 0) {
             // 队列为空时「下一首播放」等价于立即播放
-            play(song, listOf(song))
+            play(playable, listOf(playable))
             return
         }
-        playQueue.insertNext(song)
+        playQueue.insertNext(playable)
         isSyncingToPlayer = true
         try {
             player.setMediaItems(
@@ -230,15 +230,18 @@ class MediaSessionPlayerController(context: Context) : PlayerController {
     @OptIn(UnstableApi::class)
     private fun syncState(player: Player) {
         val index = player.currentMediaItemIndex
-        val itemId = player.currentMediaItem?.mediaId?.toLongOrNull()
-        val song = playQueue.items.firstOrNull { it.id == itemId } ?: _state.value.currentSong
+        val itemId = player.currentMediaItem?.mediaId
+        val playable = playQueue.items.firstOrNull { it.mediaId == itemId }
+            ?: _state.value.currentPlayable
         _state.update {
             it.copy(
-                currentSong = song,
+                currentPlayable = playable,
                 queueIndex = playQueue.indexOfCurrent.takeIf { i -> i >= 0 } ?: index,
                 queueSize = player.mediaItemCount,
                 positionMs = player.currentPosition.coerceAtLeast(0L),
-                durationMs = player.duration.takeIf { d -> d > 0L } ?: song?.durationMs ?: 0L,
+                durationMs = player.duration.takeIf { d -> d > 0L }
+                    ?: playable?.durationMs
+                    ?: 0L,
                 isPlaying = player.isPlaying,
                 isBuffering = player.playbackState == Player.STATE_BUFFERING,
                 mode = readMode(player)
@@ -267,14 +270,12 @@ class MediaSessionPlayerController(context: Context) : PlayerController {
     @OptIn(UnstableApi::class)
     private fun syncQueueFromPlayer(player: Player) {
         if (isSyncingToPlayer) return
-        val ids = (0 until player.mediaItemCount).mapNotNull {
-            player.getMediaItemAt(it).mediaId.toLongOrNull()
-        }
-        if (ids != playQueue.items.map { it.id }) {
+        val ids = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+        if (ids != playQueue.items.map { it.mediaId }) {
             // Player 里有 PlayQueue 不认识的媒体项（例如外部广播），以 Player 为准重建
-            playQueue.replaceAll(playQueue.items.filter { it.id in ids })
+            playQueue.replaceAll(playQueue.items.filter { it.mediaId in ids })
         }
-        playQueue.moveToSong(player.currentMediaItem?.mediaId?.toLongOrNull())
+        playQueue.moveToSong(player.currentMediaItem?.mediaId)
         playQueue.setShuffle(player.shuffleModeEnabled)
         publishQueue()
     }
@@ -283,9 +284,9 @@ class MediaSessionPlayerController(context: Context) : PlayerController {
         _queue.value = playQueue.snapshot()
     }
 
-    private fun Song.toMediaItem(): MediaItem = MediaItem.Builder()
-        .setMediaId(id.toString())
-        .setUri(uri)
+    private fun Playable.toMediaItem(): MediaItem = MediaItem.Builder()
+        .setMediaId(mediaId)
+        .setUri(mediaUri)
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title)

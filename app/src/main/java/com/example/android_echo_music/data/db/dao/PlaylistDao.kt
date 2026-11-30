@@ -21,7 +21,7 @@ abstract class PlaylistDao {
 
     @Query(
         """
-        SELECT p.*, COUNT(ps.songId) AS songCount
+        SELECT p.*, COUNT(ps.mediaId) AS songCount
         FROM playlist AS p
         LEFT JOIN playlist_song AS ps ON ps.playlistId = p.id
         GROUP BY p.id
@@ -48,8 +48,10 @@ abstract class PlaylistDao {
     @Query("DELETE FROM playlist WHERE id = :playlistId")
     abstract suspend fun deletePlaylistById(playlistId: Long): Int
 
-    @Query("SELECT songId FROM playlist_song WHERE playlistId = :playlistId ORDER BY orderIndex ASC")
-    abstract fun observeSongIds(playlistId: Long): Flow<List<Long>>
+    @Query(
+        "SELECT mediaId FROM playlist_song WHERE playlistId = :playlistId ORDER BY orderIndex ASC"
+    )
+    abstract fun observeSongIds(playlistId: Long): Flow<List<String>>
 
     @Query("SELECT COALESCE(MAX(orderIndex) + 1, 0) FROM playlist_song WHERE playlistId = :playlistId")
     abstract suspend fun nextOrderIndex(playlistId: Long): Int
@@ -57,23 +59,28 @@ abstract class PlaylistDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract suspend fun insertSongCrossRef(crossRef: PlaylistSongEntity): Long
 
-    @Query("DELETE FROM playlist_song WHERE playlistId = :playlistId AND songId = :songId")
-    abstract suspend fun removeSong(playlistId: Long, songId: Long): Int
+    @Query("DELETE FROM playlist_song WHERE playlistId = :playlistId AND mediaId = :mediaId")
+    abstract suspend fun removeSong(playlistId: Long, mediaId: String): Int
 
     @Query(
         "UPDATE playlist_song SET orderIndex = :newOrderIndex " +
-            "WHERE playlistId = :playlistId AND songId = :songId"
+            "WHERE playlistId = :playlistId AND mediaId = :mediaId"
     )
-    abstract suspend fun updateSongOrder(playlistId: Long, songId: Long, newOrderIndex: Int): Int
+    abstract suspend fun updateSongOrder(
+        playlistId: Long,
+        mediaId: String,
+        newOrderIndex: Int
+    ): Int
 
     /** 添加歌曲到歌单末尾；重复歌曲由联合主键忽略。 */
     @Transaction
-    open suspend fun addSongToPlaylist(playlistId: Long, songId: Long) {
+    open suspend fun addSongToPlaylist(playlistId: Long, mediaId: String, source: String) {
         val orderIndex = nextOrderIndex(playlistId)
         insertSongCrossRef(
             PlaylistSongEntity(
                 playlistId = playlistId,
-                songId = songId,
+                mediaId = mediaId,
+                source = source,
                 orderIndex = orderIndex
             )
         )

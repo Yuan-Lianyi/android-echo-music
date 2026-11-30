@@ -18,19 +18,20 @@ abstract class PlayHistoryDao {
         """
         UPDATE play_history
         SET playedAt = :playedAt, playCount = playCount + 1
-        WHERE songId = :songId
+        WHERE mediaId = :mediaId
         """
     )
-    protected abstract suspend fun incrementPlayCount(songId: Long, playedAt: Long): Int
+    protected abstract suspend fun incrementPlayCount(mediaId: String, playedAt: Long): Int
 
     /** 同一首歌已有记录则累加次数并更新最近播放时间，否则插入首次播放记录。 */
     @Transaction
-    open suspend fun upsertPlay(songId: Long, playedAt: Long) {
-        val updatedRows = incrementPlayCount(songId, playedAt)
+    open suspend fun upsertPlay(mediaId: String, source: String, playedAt: Long) {
+        val updatedRows = incrementPlayCount(mediaId, playedAt)
         if (updatedRows == 0) {
             insertHistory(
                 PlayHistoryEntity(
-                    songId = songId,
+                    mediaId = mediaId,
+                    source = source,
                     playedAt = playedAt,
                     playCount = 1
                 )
