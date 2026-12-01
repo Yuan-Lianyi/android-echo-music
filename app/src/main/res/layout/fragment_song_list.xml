@@ -25,6 +25,13 @@
         android:textColor="?attr/colorOnSurfaceVariant"
         tools:text="8 首本地歌曲" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/chooseFolderButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_medium"
+        android:text="@string/action_choose_folder" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
