@@ -67,7 +67,7 @@ dependencies {
     // 封面加载与缓存
     implementation(libs.coil)
 
-    // 本地结构化数据：歌单、收藏、播放历史（歌曲文件本身仍来自 MediaStore）
+    // 本地结构化数据：授权文件夹、歌单、收藏、播放历史（音频文件不入库）
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

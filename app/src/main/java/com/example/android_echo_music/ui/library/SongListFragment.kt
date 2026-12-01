@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -23,8 +24,6 @@ import kotlinx.coroutines.launch
 
 /**
  * 本地音乐（媒体库）：只展示用户授权文件夹扫描出的歌曲。
- *
- * 与首页的网络歌单分离：这里不请求网络，首页也不展示本地歌曲。
  */
 class SongListFragment : Fragment() {
 
@@ -33,9 +32,21 @@ class SongListFragment : Fragment() {
 
     private lateinit var adapter: SongAdapter
 
+    private val folderPicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { treeUri ->
+        viewModel.onFolderSelected(treeUri)
+    }
+
     private val viewModel: SongListViewModel by viewModels {
         viewModelFactory {
-            initializer { SongListViewModel(appContainer.musicRepository) }
+            initializer {
+                SongListViewModel(
+                    repository = appContainer.musicRepository,
+                    scanFolderRepository = appContainer.scanFolderRepository,
+                    folderPermissionManager = appContainer.folderPermissionManager
+                )
+            }
         }
     }
 
@@ -55,6 +66,9 @@ class SongListFragment : Fragment() {
         )
         binding.songList.layoutManager = LinearLayoutManager(requireContext())
         binding.songList.adapter = adapter
+        binding.chooseFolderButton.setOnClickListener {
+            folderPicker.launch(null)
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {

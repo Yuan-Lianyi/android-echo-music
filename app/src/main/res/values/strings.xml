@@ -22,6 +22,7 @@
     <!-- 本地音乐 / 歌曲列表 -->
     <string name="library_title">本地音乐</string>
     <string name="library_song_count">%1$d 首本地歌曲</string>
+    <string name="action_choose_folder">选择音乐文件夹</string>
     <string name="empty_library">还没有本地歌曲\n选择音乐文件夹后即可扫描曲库</string>
     <string name="song_artist_album">%1$s · %2$s</string>
     <string name="cover_description">歌曲封面</string>

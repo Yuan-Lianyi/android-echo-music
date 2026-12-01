@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.android_echo_music.data.db.entity.FavoriteEntity
 import com.example.android_echo_music.data.db.entity.PlaylistEntity
+import com.example.android_echo_music.data.db.entity.ScanFolderEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -77,6 +78,24 @@ class PlaylistDatabaseTest {
 
         assertFalse(database.favoriteDao().isFavorite("local:30"))
         assertTrue(database.favoriteDao().observeFavoriteMediaIds().first().isEmpty())
+    }
+
+    @Test
+    fun scanFolder_upsertUpdateAndDelete() = runBlocking {
+        val folder = ScanFolderEntity(
+            treeUri = "content://com.android.externalstorage.documents/tree/primary%3AMusic",
+            displayName = "Music",
+            selectedAt = 100L
+        )
+        database.scanFolderDao().upsert(folder)
+        database.scanFolderDao().updateLastScannedAt(folder.treeUri, 200L)
+
+        val saved = database.scanFolderDao().observeAll().first().single()
+        assertEquals("Music", saved.displayName)
+        assertEquals(200L, saved.lastScannedAt)
+
+        database.scanFolderDao().delete(folder.treeUri)
+        assertTrue(database.scanFolderDao().observeAll().first().isEmpty())
     }
 
     @Test
