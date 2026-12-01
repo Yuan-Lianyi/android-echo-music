@@ -4,7 +4,7 @@ import android.content.Context
 import com.example.android_echo_music.data.db.EchoMusicDatabase
 import com.example.android_echo_music.data.local.FolderPermissionManager
 import com.example.android_echo_music.data.local.SafLocalMusicDataSource
-import com.example.android_echo_music.data.remote.FakeRemoteMusicDataSource
+import com.example.android_echo_music.data.remote.JamendoRemoteMusicDataSource
 import com.example.android_echo_music.data.repository.MusicRepository
 import com.example.android_echo_music.data.repository.MusicRepositoryImpl
 import com.example.android_echo_music.data.repository.PlaylistRepository
@@ -19,7 +19,7 @@ import com.example.android_echo_music.playback.createPlayerController
  *
  * 替换点：
  * - [musicRepository]：已按 ADR 0001 拆成本地 / 网络两个数据源；
- *   本地数据源已接入 SAF，后续网络数据源替换为真实服务即可。
+ *   本地数据源接入 SAF，远程数据源接入 Jamendo。
  * - [playlistRepository]：Room 已提供歌单、收藏和播放历史持久化能力，UI 后续接入。
  * - [playerController]：A 接管 MediaSession 细节，接口保持不变；
  *   具体实现类的 Media3 细节（含 `@UnstableApi` opt-in）收在
@@ -47,7 +47,7 @@ class AppContainer(context: Context) {
                 context = appContext,
                 scanFolderRepository = scanFolderRepository
             ),
-            remoteDataSource = FakeRemoteMusicDataSource()
+            remoteDataSource = JamendoRemoteMusicDataSource()
         )
     }
 

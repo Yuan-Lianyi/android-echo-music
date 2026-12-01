@@ -3,7 +3,7 @@ package com.example.android_echo_music.data.model
 /**
  * 网络歌曲（[B] 维护）。
  *
- * 元数据来自自建音乐服务的 DTO，[mediaUri] 为音频 URL，
+ * 元数据来自远程音乐服务 DTO，当前来源为 Jamendo，[mediaUri] 为音频 URL，
  * [mediaId] 使用 `remote:` 前缀，避免与本地文档 ID 冲突。
  */
 data class RemoteSong(
