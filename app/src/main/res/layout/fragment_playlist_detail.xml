@@ -8,7 +8,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="@dimen/top_bar_height"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="@dimen/spacing_small"
@@ -16,8 +16,8 @@
 
         <ImageButton
             android:id="@+id/backButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_back"
             android:src="@drawable/ic_arrow_back"
@@ -37,6 +37,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textAppearance="?attr/textAppearanceTitleLarge"
+                android:textStyle="bold"
                 tools:text="通勤路上" />
 
             <TextView
@@ -50,8 +51,8 @@
 
         <ImageButton
             android:id="@+id/moreButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/playlist_options"
             android:src="@drawable/ic_more_vert"
@@ -82,17 +83,15 @@
             android:paddingTop="@dimen/spacing_small"
             android:paddingBottom="@dimen/spacing_medium" />
 
-        <TextView
+        <com.example.android_echo_music.ui.common.EmptyStateView
             android:id="@+id/songEmpty"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:gravity="center"
-            android:padding="@dimen/spacing_large"
-            android:text="@string/playlist_detail_empty"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone"
+            app:emptyIcon="@drawable/ic_music_note"
+            app:emptySubtitle="@string/playlist_detail_empty_subtitle"
+            app:emptyTitle="@string/playlist_detail_empty_title"
             tools:visibility="visible" />
     </FrameLayout>
 

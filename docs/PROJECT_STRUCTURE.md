@@ -5,8 +5,9 @@
 > 包名：`com.example.android_echo_music`　模块：单 `:app`（课程项目不拆多模块）
 > 图例：`✔` 已存在　`＋` 待新建　`★` 公共契约（改动需三人确认）　`[A]/[B]/[C]` 模块负责人　`[P2]` 加分项
 
-> **落地状态**：`Playable`、`LocalSong`、`RemoteSong`、Room v2、本地 / 网络数据源拆分和首页网络歌单已落地；
-> SAF 文件夹扫描与 Retrofit 远程实现待接入，当前由 `FakeLocalMusicDataSource` / `FakeRemoteMusicDataSource` 提供演示数据。
+> **落地状态**：`Playable`、`LocalSong`、`RemoteSong`、Room v2、SAF 文件夹扫描、Jamendo 远程曲库和首页/媒体库已落地；
+> C 的 W4 也已合入：品牌色与深色资源、动态取色、`EmptyStateView`、应用图标、Release 1.0.0（R8 + 本地签名）。
+> 首页需要在 `local.properties` 配置 `JAMENDO_CLIENT_ID`，未配置时展示错误态与重试。
 
 ---
 
@@ -27,6 +28,9 @@ android-echo-music/
 │   ├── DEVELOPMENT.md            ✔ 开发文档（需求 / 计划 / 协作规范）
 │   ├── DATA_LAYER.md             ✔ 数据层说明
 │   ├── PROJECT_STRUCTURE.md      ✔ 本文档（结构 / 落位 / 依赖规则）
+│   ├── UI_ENGINEERING.md         ✔ C 的界面与工程化记录
+│   ├── RELEASE.md                ✔ Release 签名 / 打包 / 验收（C W4）
+│   ├── DEMO_SCRIPT.md            ✔ 演示视频脚本与文案检查（C W4）
 │   └── adr/                      ＋ 架构决策记录
 │       └── 0001-playable-hybrid-music-architecture.md
 └── .gitignore                    ✔ 忽略 build/、.idea/、local.properties、*.jks
@@ -38,7 +42,7 @@ android-echo-music/
 
 ```
 com.example.android_echo_music/
-├── EchoMusicApplication.kt       ＋ 进程入口：初始化 AppContainer、通知渠道 [C]
+├── EchoMusicApplication.kt       ✔ 进程入口：初始化 AppContainer + 恢复主题 [C]
 ├── AppContainer.kt               ✔ 手写单例容器：提供 Repository / PlayerController [C 维护，A/B 加 provider]
 ├── MainActivity.kt               ✔ 单 Activity：NavHostFragment 宿主 [C]
 │
@@ -51,21 +55,18 @@ com.example.android_echo_music/
 │   │   └── PlayHistory.kt        ★ 播放历史模型（mediaId + source）
 │   ├── local/                    # 本地歌曲数据源
 │   │   ├── LocalMusicDataSource.kt    ✔ 本地扫描契约
-│   │   ├── FakeLocalMusicDataSource.kt ✔ 演示数据，SAF 实现后删除
-│   │   ├── FolderPicker.kt            ＋ ACTION_OPEN_DOCUMENT_TREE 与持久化授权
-│   │   ├── SafMusicSource.kt          ＋ DocumentsContract 递归扫描
-│   │   ├── AudioMetadataReader.kt     ＋ MediaMetadataRetriever 元数据读取
-│   │   └── AudioFileFilter.kt         ＋ 音频 MIME、扩展名、时长过滤（可单测）
+│   │   ├── FakeLocalMusicDataSource.kt ✔ 演示数据（保留作兜底）
+│   │   ├── FolderPermissionManager.kt  ✔ SAF 授权持久化与显示名解析
+│   │   ├── SafLocalMusicDataSource.kt  ✔ DocumentsContract 递归扫描
+│   │   └── AudioFileFilter.kt          ✔ 音频 MIME、扩展名、时长过滤（可单测）
 │   ├── remote/                   # 网络曲库
 │   │   ├── RemoteMusicDataSource.kt   ✔ 网络分页契约
-│   │   ├── FakeRemoteMusicDataSource.kt ✔ 演示数据，接入服务后删除
-│   │   ├── RemoteMusicApi.kt          ＋ Retrofit 接口
-│   │   ├── RemoteSongDto.kt           ＋ 服务端 DTO
-│   │   └── ServerConfig.kt            ＋ Base URL、超时和分页配置
+│   │   ├── JamendoRemoteMusicDataSource.kt ✔ Jamendo 分页拉取
+│   │   └── JamendoTrackDto.kt          ✔ Jamendo DTO → RemoteSong 映射
 │   ├── db/                       # Room：只存授权文件夹和用户产生的数据
 │   │   ├── EchoMusicDatabase.kt        Database 定义 + 单例构建
 │   │   ├── entity/
-│   │   │   ├── ScanFolderEntity.kt     ✔ 授权文件夹（表已建，SAF 接入后写入）
+│   │   │   ├── ScanFolderEntity.kt     ✔ 授权文件夹
 │   │   │   ├── PlaylistEntity.kt       ✔ 歌单
 │   │   │   ├── PlaylistSongEntity.kt   ✔ 歌单关联（v2：mediaId + source）
 │   │   │   ├── FavoriteEntity.kt       ✔ 收藏（v2：mediaId + source）
@@ -79,7 +80,9 @@ com.example.android_echo_music/
 │       ├── MusicRepository.kt       ★ ✔ 本地/远程 Playable 数据接口
 │       ├── MusicRepositoryImpl.kt   ✔ 聚合两个数据源 + 内存 Flow
 │       ├── PlaylistRepository.kt    ✔ 歌单 / 收藏 / 历史接口（mediaId + source）
-│       └── PlaylistRepositoryImpl.kt ✔ Room 实现
+│       ├── PlaylistRepositoryImpl.kt ✔ Room 实现
+│       ├── ScanFolderRepository.kt   ✔ 授权文件夹记录
+│       └── ScanFolderRepositoryImpl.kt ✔ Room 实现
 │
 ├── playback/                     # 【A】播放核心：不依赖 ui 包，不直接读 Room
 │   ├── PlaybackService.kt        ✔ MediaSessionService：ExoPlayer + MediaSession
@@ -123,16 +126,19 @@ com.example.android_echo_music/
 │   │   ├── SearchFragment.kt     本地搜索先落地，后续合并网络搜索
 │   │   └── SearchViewModel.kt
 │   ├── settings/
-│   │   ├── SettingsFragment.kt   已授权文件夹管理、主题、默认播放模式
-│   │   └── SettingsViewModel.kt
+│   │   ├── SettingsFragment.kt   主题、动态取色、默认播放模式、版本号
+│   │   └── SettingsViewModel.kt  偏好持久化（文件夹管理列表待补）
 │   ├── theme/
-│   │   └── ThemeController.kt
+│   │   └── ThemeController.kt    ✔ 跟随系统 / 浅色 / 深色 / 动态取色（W4）
 │   └── common/
 │       ├── ViewExt.kt
-│       └── EmptyStateView.kt
+│       ├── PermissionExt.kt      ✔ 通知权限请求（W3）
+│       └── EmptyStateView.kt     ✔ 统一空态/错误态插图 + 重试（W4）
 │
 ├── common/                       # 三方共用工具（改动前在群里说一声）
 │   ├── TimeFormat.kt
+│   ├── AppPreferences.kt         ✔ 主题 / 动态取色 / 默认播放模式（C W3/W4）
+│   ├── ThemeMode.kt              ✔ 主题模式枚举
 │   ├── AppDispatchers.kt
 │   └── Result.kt
 │
@@ -150,9 +156,10 @@ app/src/main/
 │   ├── layout/                 页面、列表项、空状态布局
 │   ├── navigation/nav_main.xml 单 Activity 导航图
 │   ├── menu/                   底部导航、歌曲更多菜单
-│   ├── drawable/               图标与占位图
-│   ├── values/                 strings/colors/themes/dimens
-│   └── values-night/           深色主题
+│   ├── drawable/               图标、空态插图与自适应图标图层
+│   ├── mipmap-*/               全密度启动图标（PNG）+ anydpi-v26 自适应图标
+│   ├── values/                 strings/colors/themes/dimens/attrs
+│   └── values-night/           深色主题与深色品牌色
 └── xml/
     ├── network_security_config.xml  ＋ Debug 明文 HTTP 配置（如需要）
     ├── backup_rules.xml
@@ -223,10 +230,11 @@ Manifest 需要同步：
 
 ## 7. 完成自检
 
-- [ ] `./gradlew :app:assembleDebug` 通过，无废弃 API 警告堆积
-- [ ] `ui/` 下无 `androidx.room.*`、`androidx.media3.*`、`DocumentsContract`、`Retrofit` 类型
-- [ ] `playback/` 下无 `androidx.fragment.*` / `ViewModel`
-- [ ] `data/` 下无 `androidx.media3.*`
-- [ ] 本地文件只来自用户授权文件夹，未做自动全量扫描
-- [ ] 网络 Base URL 可配置，HTTP 明文限制已处理
-- [ ] 新表和字段变更已升级数据库版本，且有 Migration 或明确的评审结论
+- [x] `./gradlew :app:assembleDebug` / `:app:assembleRelease` 通过；`testDebugUnitTest` 20 个用例通过；`lintDebug` 0 error
+- [x] `ui/` 下无 `androidx.room.*`、`androidx.media3.*`、`DocumentsContract`、`Retrofit` 类型
+- [x] `playback/` 下无 `androidx.fragment.*` / `ViewModel`
+- [x] `data/` 下无 `androidx.media3.*`
+- [x] 本地文件只来自用户授权文件夹，未做自动全量扫描
+- [x] 网络数据源可配置（`JAMENDO_CLIENT_ID` 来自 `local.properties`），走 HTTPS
+- [x] Room 仍为 v2，本次迁移没有新增表或字段
+- [ ] 真机复核 SAF 选择、Jamendo 首页与通知栏（迁移后待设备连接）

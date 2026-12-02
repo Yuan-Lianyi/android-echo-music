@@ -16,20 +16,31 @@
     <string name="home_subtitle_empty">网络曲库 · 暂无歌曲</string>
     <string name="home_subtitle_error">网络曲库 · 加载失败</string>
     <string name="home_loading">正在加载网络歌曲…</string>
-    <string name="home_empty">网络曲库还没有歌曲\n稍后刷新试试</string>
-    <string name="home_error">网络歌曲加载失败\n请检查网络连接后重试</string>
+    <string name="home_empty_title">网络曲库还没有歌曲</string>
+    <string name="home_empty_subtitle">稍后刷新试试</string>
+    <string name="home_error_title">网络歌曲加载失败</string>
+    <string name="home_error_subtitle">请检查网络连接后重试</string>
+    <string name="home_loading_more">正在加载更多…</string>
+    <string name="home_load_more_failed">加载更多失败，点击重试</string>
+    <string name="home_no_more">没有更多歌曲了</string>
 
     <!-- 本地音乐 / 歌曲列表 -->
     <string name="library_title">本地音乐</string>
+    <string name="library_refresh">刷新</string>
     <string name="library_song_count">%1$d 首本地歌曲</string>
     <string name="action_choose_folder">选择音乐文件夹</string>
-    <string name="empty_library">还没有本地歌曲\n选择音乐文件夹后即可扫描曲库</string>
+    <string name="empty_library_title">还没有本地歌曲</string>
+    <string name="empty_library_subtitle">选择音乐文件夹后即可扫描曲库</string>
     <string name="song_artist_album">%1$s · %2$s</string>
     <string name="cover_description">歌曲封面</string>
 
     <!-- 搜索 -->
+    <string name="search_title">搜索</string>
     <string name="search_hint">搜索本地歌名、艺术家或专辑</string>
+    <string name="search_idle_title">搜索本地音乐</string>
+    <string name="search_idle_subtitle">输入歌名、艺术家或专辑</string>
     <string name="search_empty">没有找到「%1$s」</string>
+    <string name="search_empty_subtitle">换个关键词试试</string>
 
     <!-- 歌单 -->
     <string name="playlist_my">我的歌单</string>
@@ -43,7 +54,8 @@
     <string name="playlist_rename_hint">新的歌单名称</string>
     <string name="playlist_delete">删除歌单</string>
     <string name="playlist_delete_message">确定删除「%1$s」？歌单内的歌曲不会被删除。</string>
-    <string name="playlist_detail_empty">这个歌单还没有歌曲\n在媒体库长按歌曲即可添加</string>
+    <string name="playlist_detail_empty_title">这个歌单还没有歌曲</string>
+    <string name="playlist_detail_empty_subtitle">在媒体库长按歌曲即可添加</string>
     <string name="playlist_play_all">播放全部</string>
     <string name="playlist_add_to">添加到歌单</string>
     <string name="playlist_add_to_empty">还没有歌单，先新建一个吧</string>
@@ -65,15 +77,24 @@
 
     <!-- 设置 -->
     <string name="settings_title">设置</string>
-    <string name="settings_dark_mode">深色模式</string>
-    <string name="settings_dark_mode_value">跟随系统</string>
+    <string name="settings_playback">播放</string>
+    <string name="settings_default_mode">默认播放模式</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_theme">主题</string>
+    <string name="settings_theme_follow_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_dynamic_color">动态取色</string>
+    <string name="settings_dynamic_color_hint">Android 12+ 使用系统壁纸配色</string>
+    <string name="settings_about_section">关于</string>
     <string name="settings_about">关于 Echo Music</string>
     <string name="settings_version">版本 %1$s</string>
-    <string name="settings_hint">主题切换、默认播放模式、扫描目录排除等设置项将在 W3 补齐。</string>
+    <string name="settings_hint">主题、动态取色与默认播放模式会持久化保存。音乐文件夹授权管理依赖数据层的 SAF 支持，将在数据层合入后补齐。</string>
 
     <!-- 播放页 -->
     <string name="now_playing">正在播放</string>
     <string name="player_no_song">未在播放</string>
+    <string name="player_buffering">正在缓冲</string>
     <string name="action_play">播放</string>
     <string name="action_pause">暂停</string>
     <string name="action_next">下一首</string>

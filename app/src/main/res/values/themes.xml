@@ -1,8 +1,24 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!--
+      基础主题：Material 3 DayNight + Echo Music 品牌色。
+      深色模式只在 values-night/colors.xml 换色，主题属性保持不变；
+      这样页面颜色统一走 ?attr/color*，不再硬编码（F15）。
+    -->
     <style name="Base.Theme.Androidechomusic" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">@color/echo_primary</item>
+        <item name="colorOnPrimary">@color/echo_on_primary</item>
+        <item name="colorPrimaryContainer">@color/echo_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/echo_on_primary_container</item>
+
+        <item name="colorSecondary">@color/echo_secondary</item>
+        <item name="colorOnSecondary">@color/echo_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/echo_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/echo_on_secondary_container</item>
+
+        <item name="colorTertiary">@color/echo_tertiary</item>
+        <item name="colorOnTertiary">@color/echo_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/echo_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/echo_on_tertiary_container</item>
     </style>
 
     <style name="Theme.Androidechomusic" parent="Base.Theme.Androidechomusic" />
@@ -11,5 +27,17 @@
     <style name="ShapeAppearanceOverlay.EchoMusic.Circle" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>
+    </style>
+
+    <!-- 页面大标题：首页 / 媒体库 / 歌单 / 设置统一 -->
+    <style name="TextAppearance.EchoMusic.PageTitle" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- 设置页分组标题：主色 + 字距，弱化于页面标题 -->
+    <style name="TextAppearance.EchoMusic.SectionHeader" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="android:letterSpacing">0.06</item>
     </style>
 </resources>

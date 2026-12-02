@@ -21,21 +21,23 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/home_title"
-            android:textAppearance="?attr/textAppearanceHeadlineMedium"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.EchoMusic.PageTitle" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/homeRefreshButton"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/home_refresh" />
+            android:contentDescription="@string/home_refresh"
+            android:text="@string/home_refresh"
+            app:icon="@drawable/ic_refresh" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/homeSubtitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xsmall"
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textColor="?attr/colorOnSurfaceVariant"
         tools:text="网络曲库 · 10 首歌曲" />
@@ -61,7 +63,7 @@
             android:gravity="center"
             android:orientation="vertical">
 
-            <ProgressBar
+            <com.google.android.material.progressindicator.CircularProgressIndicator
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:indeterminate="true" />
@@ -75,44 +77,41 @@
                 android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
 
-        <TextView
+        <com.example.android_echo_music.ui.common.EmptyStateView
             android:id="@+id/homeEmpty"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:gravity="center"
-            android:text="@string/home_empty"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone"
-            tools:visibility="gone" />
+            app:emptyIcon="@drawable/ic_music_note"
+            app:emptySubtitle="@string/home_empty_subtitle"
+            app:emptyTitle="@string/home_empty_title"
+            tools:visibility="visible" />
 
-        <LinearLayout
-            android:id="@+id/homeErrorGroup"
+        <com.example.android_echo_music.ui.common.EmptyStateView
+            android:id="@+id/homeError"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <TextView
-                android:id="@+id/homeErrorText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/home_error"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/homeRetryButton"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_medium"
-                android:text="@string/action_retry" />
-        </LinearLayout>
+            android:visibility="gone"
+            app:emptyActionText="@string/action_retry"
+            app:emptyIcon="@drawable/ic_cloud_off"
+            app:emptySubtitle="@string/home_error_subtitle"
+            app:emptyTitle="@string/home_error_title" />
     </FrameLayout>
+
+    <TextView
+        android:id="@+id/homeFooter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="center"
+        android:paddingTop="@dimen/spacing_small"
+        android:paddingBottom="@dimen/spacing_small"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:visibility="gone"
+        tools:text="正在加载更多…"
+        tools:visibility="visible" />
 
 </LinearLayout>

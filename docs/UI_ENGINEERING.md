@@ -4,7 +4,7 @@
 > 角色：成员 C（界面与工程化）
 > 负责范围：`app/src/main/java/com/example/android_echo_music/ui/**`、`MainActivity.kt`、`AppContainer.kt` 接线、`res/**`、`AndroidManifest.xml`、Gradle 构建与 Release 打包
 > 依据：`DEVELOPMENT.md` v0.2、`PROJECT_STRUCTURE.md` v2.0、`ADR 0001`
-> 更新：2026-11-30（对应 `main` 提交 `f8edaf1`）
+> 更新：2026-12-02（`feature/w4-ui`，基于 `origin/main` `6153a77` 合并 SAF / Jamendo 后叠加 C 的 W4 收尾）
 > 对等文档：A 的 [`PLAYBACK_ENV.md`](PLAYBACK_ENV.md)、B 的 [`DATA_LAYER.md`](DATA_LAYER.md)
 
 ---
@@ -40,26 +40,27 @@
 - `strings.xml`、`nav_main.xml`、`build.gradle.kts`、`libs.versions.toml` 由 C 单人修改，改动前在群里说一声。
 - UI 层不出现 `DocumentsContract`、`Room`、`Retrofit`、`ExoPlayer` 类型，只依赖 Repository/PlayerController 接口和 `data/model`。
 
-## 3. 当前进度（2026-11-30）
+## 3. 当前进度（2026-12-02）
 
 | 模块 | 现状 | 位置 | 下一步 |
 |---|---|---|---|
 | 工程底座 | 完成：Gradle KTS、Version Catalog、ViewBinding、单 Activity + Navigation | 根目录 / `MainActivity.kt` | 维持 |
-| 首页 | 可用（演示数据源）：网络推荐曲库、加载/空/错误/重试、刷新 | `ui/home/HomeFragment.kt`、`HomeViewModel.kt` | 接入 B 的真实网络数据源 |
-| 媒体库 | 可用（演示数据源）：本地音乐列表 + 数量 + 空态 | `ui/library/SongListFragment.kt` | W3 接 SAF 文件夹授权与扫描 |
-| 播放页 | 完成（W2）：唱片旋转、进度拖动、上下首、模式切换 | `ui/player/PlayerFragment.kt` | 已适配 `Playable`；补缓冲/网络错误提示 |
+| 首页 | 完成（C W3）：网络推荐曲库、首屏四态、滚动分页、加载更多失败重试、刷新；已接 Jamendo | `ui/home/HomeFragment.kt`、`HomeViewModel.kt` | 需在 `local.properties` 配 `JAMENDO_CLIENT_ID` |
+| 媒体库 | 完成（C W3）：SAF 选择文件夹、授权持久化、扫描、空态、刷新 | `ui/library/SongListFragment.kt`、`SongListViewModel.kt` | 设置页补已授权文件夹管理列表 |
+| 播放页 | 完成（C W3）：唱片旋转、进度拖动、上下首、模式切换、缓冲提示 | `ui/player/PlayerFragment.kt` | 失败重试待 A 的 `PlaybackState` 扩展 |
 | 歌单 | 完成（W2）：列表、详情、新建/改名/删除、加入/移出 | `ui/playlist/**` | 已适配 `mediaId + source`；收藏/历史 UI 待接 |
-| 搜索 | 可用（演示数据源）：本地实时过滤 | `ui/search/SearchFragment.kt` | W3 后合并网络搜索 |
-| 设置 | 占位：深色模式静态文案 + 版本号 | `ui/settings/SettingsFragment.kt` | W3 补齐 F22 |
-| 主题 | 部分：Material 3 DayNight，无手动切换/动态取色 | `res/values/themes.xml`、`values-night` | W4 打磨 |
-| 空/错误状态 | 部分：首页/媒体库/搜索/歌单有空态，无错误/重试 | 各 Fragment | W3 统一 |
+| 搜索 | 完成（C W3/W4）：本地实时过滤 + 空态插图 | `ui/search/SearchFragment.kt` | 网络结果合并待 B |
+| 设置 | 完成（C W3/W4）：主题、动态取色、默认播放模式、版本号 | `ui/settings/SettingsFragment.kt`、`SettingsViewModel.kt` | 文件夹管理列表待补 |
+| 主题 | 完成（C W3/W4）：跟随系统 / 浅色 / 深色；品牌色板 + `values-night`；Android 12+ 动态取色 | `res/values/themes.xml`、`values-night/`、`ui/theme/ThemeController.kt` | 维持 |
+| 空/错误状态 | 完成（C W4）：`EmptyStateView` 统一插图 + 标题 + 说明 + 重试 | `ui/common/EmptyStateView.kt` | 维持 |
 | 歌词 | 未开始 | — | 待排期 |
 | 桌面小组件 | 未开始 | — | 待排期（P2） |
-| Release | 未配置签名；`optimization.enable=false` | `app/build.gradle.kts` | W4 打包 |
-| 构建验证 | `assembleDebug` / `testDebugUnitTest` / `lintDebug` / `assembleDebugAndroidTest` 通过 | — | 每次提交重跑 |
+| Release | 完成（C W4）：R8 + 资源优化 + 本地签名，APK 3.13 MB | `app/build.gradle.kts`、`docs/RELEASE.md` | 答辩前按 RELEASE.md 重新打包 |
+| 构建验证 | `assembleDebug` / `assembleRelease` / `testDebugUnitTest`（20 个）/ `lintDebug`（0 error，3 warning）通过 | — | 每次提交重跑 |
 
-> 说明：`Playable`、`LocalSong`、`RemoteSong`、Room v2 与 `mediaId + source` 已合入；首页网络曲库与媒体库本地列表已按数据源分离。
-> 当前本地扫描与网络曲库由 `FakeLocalMusicDataSource` / `FakeRemoteMusicDataSource` 提供演示数据，真实 SAF 与网络服务接入后 UI 不需要改。
+> 说明：`feature/w4-ui` 从 `origin/main` 拉出，已包含 B 的 SAF / Jamendo 与 A 的播放契约；
+> C 的 W3/W4 页面直接消费真实 Repository，不再有 Fake 数据源接线。
+> 首页需要本机 `local.properties` 里的 `JAMENDO_CLIENT_ID`，未配置会进入错误态 + 重试。
 
 ## 4. 目标页面与文件落位
 
@@ -79,10 +80,10 @@ ui/
 ├── playlist/                    列表 / 详情 / 加入歌单（适配 mediaId）
 ├── search/                      本地搜索 → 合并网络搜索
 ├── settings/
-│   ├── SettingsFragment.kt      ＋ 主题、默认模式、授权文件夹
-│   └── SettingsViewModel.kt     ＋ 持久化与文件夹列表
+│   ├── SettingsFragment.kt      主题、默认模式、版本号
+│   └── SettingsViewModel.kt     偏好持久化（文件夹列表待补）
 ├── theme/
-│   └── ThemeController.kt       ＋ 深色模式/动态取色（W4）
+│   └── ThemeController.kt       跟随系统 / 浅色 / 深色（动态取色 W4）
 └── common/
     ├── ViewExt.kt
     └── EmptyStateView.kt        ＋ 统一空/错误/重试组件
@@ -96,10 +97,19 @@ ui/
 
 | 编号 | 任务 | 对应需求 | 状态 |
 |---|---|---|---|
-| C-W3-1 | 首页网络推荐曲库（列表/分页/刷新） | F23、F24 | 基本完成（演示数据源，待真实网络） |
-| C-W3-2 | 授权文件夹入口与引导 | F01、F03 | 未开始 |
-| C-W3-3 | 加载/空/错误/重试状态统一 | F16 | 首页完成，其余页面进行中 |
-| C-W3-4 | 设置页补齐 | F22 | 未开始 |
+| C-W3-1 | 首页网络推荐曲库（列表/分页/刷新） | F23、F24 | 完成，已接 Jamendo |
+| C-W3-2 | 授权文件夹入口与引导 | F01、F03 | 完成：媒体库接入 SAF 选择 / 持久化 / 扫描 |
+| C-W3-3 | 加载/空/错误/重试状态统一 | F16 | 完成：EmptyStateView 覆盖五个页面 |
+| C-W3-4 | 设置页补齐 | F22 | 主题 / 动态取色 / 默认模式 / 版本完成；文件夹管理列表待补 |
+
+#### W3 落地记录（C 侧）
+
+- 首页 `HomeViewModel` 采用 `PagingState` 去重：首屏失败整页错误 + 重试；翻页失败保留列表并在底部提示「加载更多失败，点击重试」。
+- 设置页支持主题与默认播放模式切换，写入 `AppPreferences` 并立即生效；版本号读取 `BuildConfig`。
+- 播放页增加缓冲进度圈，直接消费 A 已提供的 `PlaybackState.isBuffering`，不修改播放契约。
+- 通知权限改用 ActivityResult API，在首次点歌前请求；拒绝不阻塞播放。
+- 已授权文件夹入口在媒体库：`OpenDocumentTree` 选择器 → `FolderPermissionManager` 持久化 → `ScanFolderRepository` 记录 → 重新扫描；空态同时提供「选择音乐文件夹」按钮。
+- 设置页的已授权文件夹管理列表、播放失败重试**没有实现**：前者待数据层补列表接口，后者待 A 的 `PlaybackState.playbackError` / `retry()`。
 
 #### C-W3-1 首页网络推荐曲库
 
@@ -179,12 +189,23 @@ ui/
 
 验收：切换主题立即生效且重启保留；默认模式下次启动生效；文件夹增删与媒体库联动；版本号正确。
 
-### 5.2 W4（收尾）
+### 5.2 W4（收尾，C 侧已完成）
 
-- 深色模式逐页检查（F15）：颜色走主题属性，不硬编码；`values-night` 补齐。
-- 图标/间距/字体统一；空态插图。
-- Release 打包：`keystore.properties`（不入库）、`versionName` 升级、APK < 15MB、真机安装验证。
-- 演示视频所需的入口/文案检查。
+- [x] 深色模式逐页检查（F15）：颜色走主题属性，不硬编码；`values-night/colors.xml` 补齐品牌色。
+- [x] 图标/间距/字体统一；空态插图：新增 `EmptyStateView`，五个页面统一空态/错误态。
+- [x] 动态取色（Android 12+）：设置页开关 + `DynamicColors` ThemeOverlay，低版本自动隐藏。
+- [x] 启动图标重绘：自适应图标（音符 + 声波）+ API 24–25 全密度 PNG。
+- [x] Release 打包：`keystore.properties`（不入库）、版本升 1.0.0、R8 + 资源优化、APK 3.13 MB、`apksigner` 校验通过。
+- [x] 演示视频入口/文案检查：新增 [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)。
+
+#### W4 落地记录（C 侧）
+
+- 品牌色只覆盖 Material 3 的 primary / secondary / tertiary 三组，其余中性色沿用 DayNight 默认，避免整套色板抄错；浅色与深色只换 `colors.xml`，主题属性保持一致。
+- 动态取色走 `DynamicColors.applyToActivityIfAvailable`，必须在 `MainActivity.onCreate` 的 `super` 之前调用；设置页切换后 `recreate()`，关闭即回到品牌色。
+- 空态组件用 `merge` 布局 + 自定义属性（`emptyIcon` / `emptyTitle` / `emptySubtitle` / `emptyActionText`），图标底色用主色容器，深浅色与动态取色都无需改布局。
+- 启动图标改为自适应图标（音符 + 两道声波）；旧版（API 24–25）PNG 用同一视觉稿生成，替换模板自带的机器人图标。
+- Release 打开 `optimization.enable = true`（R8 + 资源优化），`src/main/keepRules/rules.keep` 保留枚举名、Fragment 类名和 `PlaybackService`；签名配置缺失时仍可打包但产物未签名。
+- 真机验收（Xiaomi 14 / Android 16 / API 36）：Release APK 安装成功；浅色、深色、动态取色切换并重启保留；歌单创建写入 Room 正常；播放页与通知权限正常。截图见 [`screenshots/w4/`](screenshots/w4/)。
 
 ### 5.3 待排期（P1/P2）
 
@@ -200,15 +221,15 @@ ui/
 | 契约 | 提供方 | C 的用法 | 当前状态 |
 |---|---|---|---|
 | `Playable` / `MusicSource` / `LocalSong` / `RemoteSong` | B | 列表项、导航参数、Intent、Adapter | 已落地，`Song(Long id)` 已删除 |
-| `MusicRepository.observeLocalSongs()` / `observeRemoteSongs()` / `refreshLocalSongs()` / `refreshRemoteSongs(page, size)` / `searchLocal(keyword)` | B | 首页、媒体库、搜索 ViewModel | 已落地，当前接演示数据源 |
-| 授权文件夹接口（新增/移除/扫描进度） | B | 选择器回调、设置页列表 | `scan_folder` 表与 DAO 已建，SAF 交互待实现 |
+| `MusicRepository.observeLocalSongs()` / `observeRemoteSongs()` / `refreshLocalSongs()` / `refreshRemoteSongs(page, size)` / `searchLocal(keyword)` | B | 首页、媒体库、搜索 ViewModel | 已落地，本地接 SAF、远程接 Jamendo |
+| `ScanFolderRepository` + `FolderPermissionManager` | B | 选择器回调、媒体库授权与扫描 | 已落地 |
 | `PlaylistRepository`（`mediaId + source`） | B | 歌单、收藏、历史 UI | 已落地 |
-| `PlayerController.state: StateFlow<PlaybackState>`、`play(playable, queue)` 等 | A | 播放页、点击播放 | 已改为 `Playable`，`isBuffering` 字段已有 |
-| `ServerConfig`（Base URL/分页） | B | 不在 UI 直连，仅错误提示 | 待网络实现接入 |
+| `PlayerController.state: StateFlow<PlaybackState>`、`play(playable, queue)` | A | 播放页、点击播放 | 已落地；`playbackError` / `retry()` 待 A |
+| `BuildConfig.JAMENDO_CLIENT_ID` | B（构建配置） | 不在 UI 直连，仅错误提示 | 已落地；`local.properties` 缺失时首页进入错误态 |
 
 约定：
 
-- 契约已落地；后续改动仍须三人确认，C 的 ViewModel 只做消费方。
+- C 只消费已合入的契约；B/A 未合入的接口不调用、不伪造。
 - 网络错误统一映射成用户可读文案，不把 `IOException` 直接显示。
 
 ## 7. 工程化
@@ -228,50 +249,53 @@ ui/
 
 ### 7.2 依赖
 
-现有依赖见 `gradle/libs.versions.toml`（Core 1.19.1、Material 1.14.0、Lifecycle 2.11.1、Navigation 2.10.2、Media3 1.11.1、Coil 2.7.0、Room 2.8.5 等）。C 只在自己确实需要时新增依赖，并同步锁版本；B 需要的 Retrofit/OkHttp 由 B 提，C 审。W3 可能新增 `androidx.swiperefreshlayout`（首页下拉刷新），加之前先在群里说一声。
+现有依赖见 `gradle/libs.versions.toml`（Core 1.19.1、Material 1.14.0、Lifecycle 2.11.1、Navigation 2.10.2、Media3 1.11.1、Coil 2.7.0、Room 2.8.5 等）。C 只在自己确实需要时新增依赖，并同步锁版本；本次 W4 没有新增依赖（Jamendo 数据源用内置 `HttpURLConnection`），首页用已有「刷新」按钮 + 滚动分页。
 
 ### 7.3 Manifest 与权限
 
-- 目标：新增 `INTERNET`；本地文件只用 SAF，不申请全量存储读取。
-- 当前 Manifest 仍有 `READ_MEDIA_AUDIO` / `READ_EXTERNAL_STORAGE`，待 B 的 SAF 落地并确认无 MediaStore 依赖后移除，避免与过渡实现冲突。
-- 保留 `POST_NOTIFICATIONS`、前台服务、`mediaPlayback` 类型；Android 13+ 运行时请求通知权限。
-- 本地 HTTP 调试：`res/xml/network_security_config.xml` + Debug 专用配置，只对 `10.0.2.2`/局域网地址放行明文；Release 走 HTTPS 或关闭明文。
+- `INTERNET` 已声明；SAF 只申请用户选中目录的持久化读权限，不申请 `READ_MEDIA_AUDIO` / `READ_EXTERNAL_STORAGE`。
+- 保留 `POST_NOTIFICATIONS`、前台服务、`mediaPlayback` 类型；Android 13+ 首次播放前通过 ActivityResult API 请求通知权限。
+- Jamendo 走 HTTPS，无需 Debug 明文配置。
 
-### 7.4 Release
+### 7.4 Release（W4 已落地）
 
-- 签名：`keystore.properties`（本地，不提交）+ `signingConfigs`。
-- `versionCode` / `versionName` 升级；APK < 15MB。
-- 当前 `optimization.enable = false`；开启混淆/资源压缩前先验证 Media3、Room、Coil 规则。
-- 打包后在真机安装、播放、通知栏、深色模式各过一遍。
+- 版本：`versionName = "1.0.0"`、`versionCode = 2`；APK 实测 **3.13 MB**（< 15 MB）。
+- 签名：`keystore.properties`（本地，不入库）+ `signingConfigs.release`；配置缺失时产物不签名，仍可编译。
+- R8：`optimization.enable = true`，代码压缩 + 资源优化；keep 规则在 `app/src/main/keepRules/rules.keep`。
+- 打包与校验步骤、常见问题见 [`RELEASE.md`](RELEASE.md)；真机安装后按 [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md) 的清单过一遍。
 
 ## 8. 验收清单
 
-- [ ] 首页：首屏加载、分页、刷新、空/错误/重试、点击播放、封面
-- [ ] 媒体库：未授权引导、选择文件夹、扫描进度、列表、移除授权后回到引导
-- [ ] 播放页：本地/网络歌曲、缓冲提示、进度拖动、切歌、模式切换
-- [ ] 歌单：新建/改名/删除、加入/移出、播放全部，歌曲用 `mediaId + source`
-- [ ] 搜索：本地实时搜索；网络搜索按 W4 进度
-- [ ] 设置：主题切换并持久化、默认播放模式、授权文件夹管理、版本号
-- [ ] 深色模式：所有页面无硬编码颜色
-- [ ] 无障碍：图标按钮有 `contentDescription`
-- [ ] 性能：1000 条列表滚动不掉帧；播放页进入 < 500ms
-- [ ] 构建：`assembleDebug` / `testDebugUnitTest` / `lintDebug` 全绿
+- [x] 首页：首屏加载、分页、刷新、空/错误/重试、点击播放、封面（需 Jamendo Client ID）
+- [x] 媒体库：未授权空态 + 选择文件夹、SAF 授权持久化、扫描、刷新
+- [ ] 播放页：失败重试（依赖 A）；缓冲提示已完成
+- [x] 歌单：新建/改名/删除、加入/移出、播放全部，歌曲用 `mediaId + source`
+- [x] 搜索：本地实时搜索 + 空态（网络搜索依赖 B）
+- [ ] 设置：已授权文件夹管理列表（待补）；主题 / 动态取色 / 默认模式 / 版本号已完成
+- [x] 深色模式：页面颜色走主题属性，`values-night` 品牌色齐全，无新增硬编码颜色
+- [x] 空态：`EmptyStateView` 覆盖首页、媒体库、歌单、歌单详情、搜索
+- [x] 应用图标：自适应图标 + API 24–25 全密度 PNG，替换模板图标
+- [x] 无障碍：新增图标按钮均有 `contentDescription`，装饰性空态插图标记为 no
+- [ ] 性能：1000 条列表滚动不掉帧、1000 首扫描耗时（待真机）
+- [x] 构建：`assembleDebug` / `assembleRelease` / `testDebugUnitTest`（20 个）/ `lintDebug` 通过
+- [x] Release：R8 + 签名成功，APK 3.13 MB，`apksigner verify` 通过
+- [ ] 真机：迁移后需重跑 SAF 选择、Jamendo 首页、播放与通知栏验收（W4 UI 已在旧分支通过 Xiaomi 14 验收）
 
 ## 9. 提交与协作
 
-- 分支：从最新 `main` 拉 `feature/w3-ui`；一个 PR 只做一件事（建议按 C-W3-1～4 拆 2~3 个 PR）。
+- 分支：`feature/w4-ui`，从 `origin/main`（`6153a77`）拉出；W4 增量单独成一个 PR。
 - 提交前缀：`feat(ui):` / `fix(ui):` / `chore(build):` / `docs:`
-- 提交范围：`ui/**`、`res/**`、`MainActivity.kt`、`AppContainer.kt`、`AndroidManifest.xml`、构建文件、文档；不夹带 `data/**`、`playback/**`。
-- PR 描述写清：改了什么 / 怎么验证 / 影响哪些页面 / 是否依赖 A/B 未合入的接口。
+- 提交范围：`ui/**`、`res/**`、`MainActivity.kt`、`AppContainer.kt`、`AndroidManifest.xml`、构建文件、文档；不夹带 `data/**`、`playback/**` 的实现改动。
+- PR 描述写清：改了什么 / 怎么验证 / 影响哪些页面；W4 增量基于 SAF + Jamendo 数据层。
 - 合并前至少 A 或 B 一人 review；公共契约变化另附 ADR。
 
 ## 10. 风险与依赖
 
 | 风险 | 影响 | 应对 |
 |---|---|---|
-| B 的 Playable/远程/SAF 接口未按时合入 | 首页/媒体库无法联调 | 先做布局与状态容器；接口签名提前对齐；必要时用假数据演示 |
-| A 的 `PlayerController` 仍用 `Song` | 播放页迁移返工 | 等 A 切到 `Playable` 后一次性改，避免双模型 |
-| 本地 HTTP 被系统拦截 | 首页/封面加载失败 | Debug 网络安全配置；真机用局域网 IP，模拟器用 `10.0.2.2` |
+| `JAMENDO_CLIENT_ID` 未配置 | 首页加载失败 | 在 `local.properties` 配置；页面展示错误态 + 重试 |
+| SAF 授权被系统回收 | 本地列表为空 | 媒体库保留「选择音乐文件夹」入口，重新授权后重新扫描 |
+| Jamendo 接口限流/网络抖动 | 首页分页失败 | 首屏错误 + 重试；加载更多失败保留列表并底部重试 |
 | 分页与刷新状态复杂 | 列表跳动/重复请求 | ViewModel 内做请求去重；单一 UiState |
 | 深色模式硬编码颜色 | 夜间显示异常 | 全部走主题属性，逐页检查 |
 | Release 体积/签名 | 无法交付 | W4 提前验证签名与包体 |
@@ -290,3 +314,6 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 | 日期 | 变更 |
 |---|---|
 | 2026-11-30 | 创建本文档；按 DEVELOPMENT v0.2 把 W3 范围定为首页网络曲库、授权文件夹入口、空/错误状态、设置页；记录与 A/B 的接口边界 |
+| 2026-12-01 | 按分工撤回 A/B 的 W3 改动；C 侧只保留首页分页与四态、设置页主题/默认模式/版本、播放页缓冲、通知权限；更新接口状态与验收清单，媒体库授权/文件夹管理/失败重试标记为待 B/A |
+| 2026-12-01 | W4 收尾：品牌色板与深色资源、动态取色开关、EmptyStateView 空态组件、应用图标重绘、间距/字体统一；Release 升级 1.0.0 并开启 R8 + 本地签名；新增 RELEASE.md 与 DEMO_SCRIPT.md，更新验收清单 |
+| 2026-12-02 | 解决本地 W3 与 `origin/main` 双实现的分叉：从 `origin/main` 新建 `feature/w4-ui`，保留 SAF / Jamendo 数据层，移植 C 的 W3/W4 页面与工程化改动；媒体库接入 SAF 选择器；构建 20 个单测通过，Release 3.13 MB；真机回归待设备连接后补 |

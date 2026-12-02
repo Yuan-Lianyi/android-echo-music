@@ -118,6 +118,9 @@ class PlayerFragment : Fragment() {
         )
         binding.modeButton.setImageResource(modeIcon(state.mode))
         binding.modeButton.contentDescription = getString(modeLabel(state.mode))
+
+        // 网络歌曲缓冲时转圈，避免用户对着静止的唱片反复点播放
+        binding.bufferingIndicator.isVisible = state.isBuffering && song != null
     }
 
     private fun applyCover(song: Playable?) {

@@ -8,7 +8,7 @@
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
-    android:minHeight="64dp"
+    android:minHeight="@dimen/list_item_min_height"
     android:orientation="horizontal"
     android:paddingStart="@dimen/spacing_medium"
     android:paddingTop="@dimen/spacing_small"
@@ -16,8 +16,8 @@
     android:paddingBottom="@dimen/spacing_small">
 
     <ImageView
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="@dimen/icon_medium"
+        android:layout_height="@dimen/icon_medium"
         android:background="@drawable/bg_playlist_icon"
         android:contentDescription="@string/nav_playlist"
         android:padding="@dimen/cover_note_padding"
@@ -44,7 +44,7 @@
             android:id="@+id/playlistCount"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/spacing_xsmall"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant"
             tools:text="12 首" />

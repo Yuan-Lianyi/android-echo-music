@@ -17,8 +17,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/playlist_my"
-            android:textAppearance="?attr/textAppearanceHeadlineMedium"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.EchoMusic.PageTitle" />
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -31,42 +30,18 @@
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
                 android:paddingTop="@dimen/spacing_small"
-                android:paddingBottom="88dp" />
+                android:paddingBottom="@dimen/list_bottom_inset" />
 
-            <LinearLayout
+            <com.example.android_echo_music.ui.common.EmptyStateView
                 android:id="@+id/playlistEmpty"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="@dimen/spacing_large"
                 android:visibility="gone"
-                tools:visibility="visible">
-
-                <ImageView
-                    android:layout_width="72dp"
-                    android:layout_height="72dp"
-                    android:contentDescription="@string/nav_playlist"
-                    android:src="@drawable/ic_queue_music"
-                    app:tint="?attr/colorPrimary" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_medium"
-                    android:text="@string/playlist_empty_title"
-                    android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_small"
-                    android:gravity="center"
-                    android:text="@string/playlist_empty_subtitle"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-            </LinearLayout>
+                app:emptyIcon="@drawable/ic_queue_music"
+                app:emptySubtitle="@string/playlist_empty_subtitle"
+                app:emptyTitle="@string/playlist_empty_title"
+                tools:visibility="visible" />
         </FrameLayout>
     </LinearLayout>
 
@@ -78,6 +53,6 @@
         android:layout_margin="@dimen/spacing_medium"
         android:contentDescription="@string/playlist_create"
         android:src="@drawable/ic_add"
-        app:maxImageSize="24dp" />
+        app:maxImageSize="@dimen/icon_small" />
 
 </FrameLayout>
