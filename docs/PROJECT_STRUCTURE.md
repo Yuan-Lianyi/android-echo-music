@@ -133,7 +133,8 @@ com.example.android_echo_music/
 │   └── common/
 │       ├── ViewExt.kt
 │       ├── PermissionExt.kt      ✔ 通知权限请求（W3）
-│       └── EmptyStateView.kt     ✔ 统一空态/错误态插图 + 重试（W4）
+│       ├── EmptyStateView.kt     ✔ 统一空态/错误态插图 + 重试（W4）
+│       └── SearchEntryView.kt    ✔ 首页 / 本地音乐顶部搜索入口（W4 后迭代）
 │
 ├── common/                       # 三方共用工具（改动前在群里说一声）
 │   ├── TimeFormat.kt

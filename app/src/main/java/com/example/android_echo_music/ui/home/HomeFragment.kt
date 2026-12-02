@@ -77,6 +77,7 @@ class HomeFragment : Fragment() {
         })
 
         binding.homeRefreshButton.setOnClickListener { viewModel.refresh() }
+        binding.searchEntry.setOnClickListener { openSearch() }
         binding.homeError.setAction(getString(R.string.action_retry)) { viewModel.refresh() }
         binding.homeFooter.setOnClickListener {
             if ((viewModel.state.value as? HomeUiState.Content)?.loadMoreFailed == true) {
@@ -124,6 +125,14 @@ class HomeFragment : Fragment() {
 
     private fun shouldShowFooter(content: HomeUiState.Content): Boolean =
         content.isLoadingMore || content.loadMoreFailed || !content.hasMore
+
+    /** 顶部搜索条是搜索页的唯一入口，重复点击时不重复压栈。 */
+    private fun openSearch() {
+        val controller = findNavController()
+        if (controller.currentDestination?.id != R.id.searchFragment) {
+            controller.navigate(R.id.searchFragment)
+        }
+    }
 
     private fun playSong(song: Playable) {
         ensureNotificationPermission(notificationPermissionLauncher)

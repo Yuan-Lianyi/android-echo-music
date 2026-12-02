@@ -49,7 +49,8 @@
 | 媒体库 | 完成（C W3）：SAF 选择文件夹、授权持久化、扫描、空态、刷新 | `ui/library/SongListFragment.kt`、`SongListViewModel.kt` | 设置页补已授权文件夹管理列表 |
 | 播放页 | 完成（C W3）：唱片旋转、进度拖动、上下首、模式切换、缓冲提示 | `ui/player/PlayerFragment.kt` | 失败重试待 A 的 `PlaybackState` 扩展 |
 | 歌单 | 完成（W2）：列表、详情、新建/改名/删除、加入/移出 | `ui/playlist/**` | 已适配 `mediaId + source`；收藏/历史 UI 待接 |
-| 搜索 | 完成（C W3/W4）：本地实时过滤 + 空态插图 | `ui/search/SearchFragment.kt` | 网络结果合并待 B |
+| 搜索 | 完成（C W3/W4）：本地实时过滤 + 空态插图；入口改到首页 / 本地音乐顶部搜索条，底部导航不再保留「搜索」标签（W4 后迭代） | `ui/search/SearchFragment.kt`、`ui/common/SearchEntryView.kt` | 网络结果合并待 B |
+| 全局正在播放条 | 完成（W4 后迭代）：底部导航空上方常驻迷你播放条，封面 / 歌名 / 进度 / 播放暂停，点击进播放页，播放页隐藏 | `MainActivity.kt`、`res/layout/activity_main.xml` | 队列入口待排期 |
 | 设置 | 完成（C W3/W4）：主题、动态取色、默认播放模式、版本号 | `ui/settings/SettingsFragment.kt`、`SettingsViewModel.kt` | 文件夹管理列表待补 |
 | 主题 | 完成（C W3/W4）：跟随系统 / 浅色 / 深色；品牌色板 + `values-night`；Android 12+ 动态取色 | `res/values/themes.xml`、`values-night/`、`ui/theme/ThemeController.kt` | 维持 |
 | 空/错误状态 | 完成（C W4）：`EmptyStateView` 统一插图 + 标题 + 说明 + 重试 | `ui/common/EmptyStateView.kt` | 维持 |
@@ -86,7 +87,8 @@ ui/
 │   └── ThemeController.kt       跟随系统 / 浅色 / 深色（动态取色 W4）
 └── common/
     ├── ViewExt.kt
-    └── EmptyStateView.kt        ＋ 统一空/错误/重试组件
+    ├── EmptyStateView.kt        ＋ 统一空/错误/重试组件
+    └── SearchEntryView.kt       ＋ 首页 / 本地音乐顶部搜索入口
 ```
 
 新增文件遵循 [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md) §6 的决策表；页面级 ViewModel 放在对应 `ui/<域>/` 下。
@@ -270,7 +272,8 @@ ui/
 - [x] 媒体库：未授权空态 + 选择文件夹、SAF 授权持久化、扫描、刷新
 - [ ] 播放页：失败重试（依赖 A）；缓冲提示已完成
 - [x] 歌单：新建/改名/删除、加入/移出、播放全部，歌曲用 `mediaId + source`
-- [x] 搜索：本地实时搜索 + 空态（网络搜索依赖 B）
+- [x] 搜索：顶部搜索条进入（首页 / 本地音乐）+ 左上返回，本地实时搜索 + 空态（网络搜索依赖 B）
+- [x] 正在播放条：任意页面底部（播放页除外）常驻，显示封面 / 歌名 / 进度，点击进播放页，播放 / 暂停即时生效
 - [ ] 设置：已授权文件夹管理列表（待补）；主题 / 动态取色 / 默认模式 / 版本号已完成
 - [x] 深色模式：页面颜色走主题属性，`values-night` 品牌色齐全，无新增硬编码颜色
 - [x] 空态：`EmptyStateView` 覆盖首页、媒体库、歌单、歌单详情、搜索
@@ -317,3 +320,4 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 | 2026-12-01 | 按分工撤回 A/B 的 W3 改动；C 侧只保留首页分页与四态、设置页主题/默认模式/版本、播放页缓冲、通知权限；更新接口状态与验收清单，媒体库授权/文件夹管理/失败重试标记为待 B/A |
 | 2026-12-01 | W4 收尾：品牌色板与深色资源、动态取色开关、EmptyStateView 空态组件、应用图标重绘、间距/字体统一；Release 升级 1.0.0 并开启 R8 + 本地签名；新增 RELEASE.md 与 DEMO_SCRIPT.md，更新验收清单 |
 | 2026-12-02 | 解决本地 W3 与 `origin/main` 双实现的分叉：从 `origin/main` 新建 `feature/w4-ui`，保留 SAF / Jamendo 数据层，移植 C 的 W3/W4 页面与工程化改动；媒体库接入 SAF 选择器；构建 20 个单测通过，Release 3.13 MB；真机回归待设备连接后补 |
+| 2026-12-02 | 仿 QQ 音乐调两处入口：① 搜索从底部导航移到首页 / 本地音乐顶部胶囊搜索条（新增 `SearchEntryView`），底部导航收敛为 4 项，搜索页作为带返回的子页面；② 底部导航空上方新增全局正在播放条（封面 / 歌名 / 进度 / 播放暂停，点击进播放页，播放页隐藏） |
