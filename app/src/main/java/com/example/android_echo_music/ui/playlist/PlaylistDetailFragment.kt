@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -20,6 +21,7 @@ import com.example.android_echo_music.data.model.Playable
 import com.example.android_echo_music.data.model.Playlist
 import com.example.android_echo_music.databinding.FragmentPlaylistDetailBinding
 import com.example.android_echo_music.ui.common.appContainer
+import com.example.android_echo_music.ui.common.ensureNotificationPermission
 import com.example.android_echo_music.ui.common.showNameInputDialog
 import com.example.android_echo_music.ui.library.SongAdapter
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -34,6 +36,11 @@ class PlaylistDetailFragment : Fragment() {
     private val binding get() = _binding!!
 
     private lateinit var adapter: SongAdapter
+
+    /** 拒绝通知权限不影响播放，只是通知栏不显示。 */
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
 
     private val viewModel: PlaylistDetailViewModel by viewModels {
         viewModelFactory {
@@ -101,12 +108,14 @@ class PlaylistDetailFragment : Fragment() {
     private fun playAll() {
         val songs = viewModel.songs.value
         if (songs.isEmpty()) return
+        ensureNotificationPermission(notificationPermissionLauncher)
         appContainer.playerController.play(songs.first(), songs)
         findNavController().navigate(R.id.action_global_player)
     }
 
     private fun playSong(song: Playable) {
         val songs = viewModel.songs.value
+        ensureNotificationPermission(notificationPermissionLauncher)
         appContainer.playerController.play(song, songs)
         findNavController().navigate(R.id.action_global_player)
     }

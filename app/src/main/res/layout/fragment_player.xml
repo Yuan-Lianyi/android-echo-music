@@ -9,14 +9,14 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="@dimen/touch_target"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <ImageButton
             android:id="@+id/backButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_back"
             android:src="@drawable/ic_arrow_back"
@@ -31,8 +31,8 @@
             android:textAppearance="?attr/textAppearanceTitleSmall" />
 
         <Space
-            android:layout_width="48dp"
-            android:layout_height="48dp" />
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target" />
     </LinearLayout>
 
     <Space
@@ -57,12 +57,22 @@
 
         <ImageView
             android:id="@+id/coverNote"
-            android:layout_width="72dp"
-            android:layout_height="72dp"
+            android:layout_width="@dimen/player_cover_note_size"
+            android:layout_height="@dimen/player_cover_note_size"
             android:layout_gravity="center"
             android:contentDescription="@string/cover_description"
             android:src="@drawable/ic_music_note"
             app:tint="?attr/colorPrimary" />
+
+        <ProgressBar
+            android:id="@+id/bufferingIndicator"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:layout_gravity="center"
+            android:contentDescription="@string/player_buffering"
+            android:indeterminate="true"
+            android:visibility="gone"
+            tools:visibility="visible" />
     </FrameLayout>
 
     <TextView
@@ -141,8 +151,8 @@
 
         <ImageButton
             android:id="@+id/modeButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
             android:layout_marginEnd="@dimen/spacing_medium"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/mode_sequential"
@@ -152,29 +162,35 @@
 
         <ImageButton
             android:id="@+id/prevButton"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:layout_width="@dimen/player_transport_size"
+            android:layout_height="@dimen/player_transport_size"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_previous"
             android:padding="12dp"
             android:src="@drawable/ic_skip_previous"
             app:tint="?attr/colorOnSurface" />
 
-        <ImageButton
-            android:id="@+id/playButton"
-            android:layout_width="72dp"
-            android:layout_height="72dp"
+        <FrameLayout
+            android:layout_width="@dimen/player_play_size"
+            android:layout_height="@dimen/player_play_size"
             android:layout_marginHorizontal="@dimen/spacing_medium"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/action_play"
-            android:padding="16dp"
-            android:src="@drawable/ic_play_arrow"
-            app:tint="?attr/colorPrimary" />
+            android:background="@drawable/bg_player_play">
+
+            <ImageButton
+                android:id="@+id/playButton"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/action_play"
+                android:padding="16dp"
+                android:src="@drawable/ic_play_arrow"
+                app:tint="?attr/colorOnPrimaryContainer" />
+        </FrameLayout>
 
         <ImageButton
             android:id="@+id/nextButton"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:layout_width="@dimen/player_transport_size"
+            android:layout_height="@dimen/player_transport_size"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_next"
             android:padding="12dp"

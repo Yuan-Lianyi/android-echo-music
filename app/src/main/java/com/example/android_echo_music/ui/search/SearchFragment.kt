@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
 import androidx.core.widget.doOnTextChanged
 import androidx.fragment.app.Fragment
@@ -19,6 +20,7 @@ import com.example.android_echo_music.R
 import com.example.android_echo_music.data.model.Playable
 import com.example.android_echo_music.databinding.FragmentSearchBinding
 import com.example.android_echo_music.ui.common.appContainer
+import com.example.android_echo_music.ui.common.ensureNotificationPermission
 import com.example.android_echo_music.ui.library.SongAdapter
 import com.example.android_echo_music.ui.playlist.AddToPlaylistSheet
 import kotlinx.coroutines.launch
@@ -30,6 +32,11 @@ class SearchFragment : Fragment() {
     private val binding get() = _binding!!
 
     private lateinit var adapter: SongAdapter
+
+    /** 拒绝通知权限不影响播放，只是通知栏不显示。 */
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
 
     private val viewModel: SearchViewModel by viewModels {
         viewModelFactory {
@@ -64,10 +71,18 @@ class SearchFragment : Fragment() {
                     adapter.submitList(songs)
                     val keyword = binding.searchInput.text?.toString().orEmpty()
                     binding.searchEmpty.isVisible = songs.isEmpty()
-                    binding.searchEmpty.text = if (keyword.isBlank()) {
-                        getString(R.string.search_hint)
+                    if (keyword.isBlank()) {
+                        binding.searchEmpty.setContent(
+                            R.drawable.ic_search,
+                            getString(R.string.search_idle_title),
+                            getString(R.string.search_idle_subtitle)
+                        )
                     } else {
-                        getString(R.string.search_empty, keyword)
+                        binding.searchEmpty.setContent(
+                            R.drawable.ic_search,
+                            getString(R.string.search_empty, keyword),
+                            getString(R.string.search_empty_subtitle)
+                        )
                     }
                 }
             }
@@ -75,6 +90,7 @@ class SearchFragment : Fragment() {
     }
 
     private fun playSong(song: Playable) {
+        ensureNotificationPermission(notificationPermissionLauncher)
         appContainer.playerController.play(song, viewModel.results.value)
         findNavController().navigate(R.id.action_global_player)
     }

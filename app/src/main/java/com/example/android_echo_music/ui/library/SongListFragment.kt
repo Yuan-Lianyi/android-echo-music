@@ -19,11 +19,15 @@ import com.example.android_echo_music.R
 import com.example.android_echo_music.data.model.Playable
 import com.example.android_echo_music.databinding.FragmentSongListBinding
 import com.example.android_echo_music.ui.common.appContainer
+import com.example.android_echo_music.ui.common.ensureNotificationPermission
 import com.example.android_echo_music.ui.playlist.AddToPlaylistSheet
 import kotlinx.coroutines.launch
 
 /**
  * 本地音乐（媒体库）：只展示用户授权文件夹扫描出的歌曲。
+ *
+ * 与首页的网络歌单分离：这里不请求网络，首页也不展示本地歌曲。
+ * 未授权或空库时展示空态插图，并同时提供「选择音乐文件夹」入口。
  */
 class SongListFragment : Fragment() {
 
@@ -32,6 +36,12 @@ class SongListFragment : Fragment() {
 
     private lateinit var adapter: SongAdapter
 
+    /** 拒绝通知权限不影响播放，只是通知栏不显示。 */
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
+
+    /** SAF 文件夹选择：只把 treeUri 交给 ViewModel，UI 不碰 DocumentsContract。 */
     private val folderPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { treeUri ->
@@ -66,7 +76,9 @@ class SongListFragment : Fragment() {
         )
         binding.songList.layoutManager = LinearLayoutManager(requireContext())
         binding.songList.adapter = adapter
-        binding.chooseFolderButton.setOnClickListener {
+        binding.libraryRefreshButton.setOnClickListener { viewModel.refresh() }
+        binding.chooseFolderButton.setOnClickListener { folderPicker.launch(null) }
+        binding.songEmpty.setAction(getString(R.string.action_choose_folder)) {
             folderPicker.launch(null)
         }
 
@@ -83,6 +95,7 @@ class SongListFragment : Fragment() {
     }
 
     private fun playSong(song: Playable) {
+        ensureNotificationPermission(notificationPermissionLauncher)
         appContainer.playerController.play(song, viewModel.songs.value)
         findNavController().navigate(R.id.action_global_player)
     }

@@ -9,6 +9,7 @@ import androidx.core.view.isVisible
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.example.android_echo_music.databinding.ActivityMainBinding
+import com.example.android_echo_music.ui.theme.ThemeController
 
 /**
  * 单 Activity + NavHost 结构（[C] 维护）。
@@ -19,6 +20,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // 动态取色的 ThemeOverlay 要在加载布局前套用；设置页切换开关后会 recreate 本 Activity
+        val container = (application as EchoMusicApplication).container
+        ThemeController.applyDynamicColor(this, container.appPreferences.dynamicColor)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)

@@ -1,6 +1,7 @@
 package com.example.android_echo_music
 
 import android.content.Context
+import com.example.android_echo_music.common.AppPreferences
 import com.example.android_echo_music.data.db.EchoMusicDatabase
 import com.example.android_echo_music.data.local.FolderPermissionManager
 import com.example.android_echo_music.data.local.SafLocalMusicDataSource
@@ -17,13 +18,10 @@ import com.example.android_echo_music.playback.createPlayerController
 /**
  * 手写依赖容器（不引入 Hilt）。
  *
- * 替换点：
- * - [musicRepository]：已按 ADR 0001 拆成本地 / 网络两个数据源；
- *   本地数据源接入 SAF，远程数据源接入 Jamendo。
- * - [playlistRepository]：Room 已提供歌单、收藏和播放历史持久化能力，UI 后续接入。
- * - [playerController]：A 接管 MediaSession 细节，接口保持不变；
- *   具体实现类的 Media3 细节（含 `@UnstableApi` opt-in）收在
- *   `playback/PlayerControllerFactory.kt`，本文件只依赖稳定的工厂函数。
+ * 数据层已按 ADR 0001 拆成本地 / 网络两个数据源：本地接 SAF，远程接 Jamendo；
+ * [appPreferences] 是 C 的主题 / 默认播放模式偏好；
+ * [playlistRepository] 提供 Room 歌单、收藏和播放历史；
+ * [playerController] 是 A 的 MediaSession 封装。
  */
 class AppContainer(context: Context) {
 
@@ -32,6 +30,9 @@ class AppContainer(context: Context) {
     private val database: EchoMusicDatabase by lazy {
         EchoMusicDatabase.getInstance(appContext)
     }
+
+    /** 主题 / 默认播放模式等轻量偏好（C 维护）。 */
+    val appPreferences: AppPreferences = AppPreferences(appContext)
 
     val scanFolderRepository: ScanFolderRepository by lazy {
         ScanFolderRepositoryImpl(database.scanFolderDao())

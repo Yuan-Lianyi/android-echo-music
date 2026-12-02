@@ -1,11 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- 8dp 基准间距，页面统一引用，避免各布局散落硬编码 -->
+    <dimen name="spacing_xsmall">4dp</dimen>
     <dimen name="spacing_small">8dp</dimen>
     <dimen name="spacing_medium">16dp</dimen>
     <dimen name="spacing_large">24dp</dimen>
 
+    <!-- 触控目标与列表行高（Material 最小 48dp / 推荐 56dp） -->
+    <dimen name="touch_target">48dp</dimen>
+    <dimen name="settings_row_min_height">56dp</dimen>
+    <dimen name="list_item_min_height">64dp</dimen>
+    <dimen name="top_bar_height">64dp</dimen>
+
+    <!-- 图标尺寸 -->
+    <dimen name="icon_small">24dp</dimen>
+    <dimen name="icon_medium">48dp</dimen>
+
     <!-- 封面缩略图内的音符图标留白 -->
     <dimen name="cover_note_padding">12dp</dimen>
-    <!-- 播放页唱片直径 -->
+    <!-- 播放页唱片直径与内嵌图标 -->
     <dimen name="player_cover_size">240dp</dimen>
+    <dimen name="player_cover_note_size">72dp</dimen>
+    <dimen name="player_transport_size">56dp</dimen>
+    <dimen name="player_play_size">72dp</dimen>
+
+    <!-- 列表底部留白，避免最后一项被 FAB / 播放页控件遮挡 -->
+    <dimen name="list_bottom_inset">88dp</dimen>
+
+    <!-- 空态插图与文案间距 -->
+    <dimen name="empty_icon_size">72dp</dimen>
+    <dimen name="empty_icon_glyph">40dp</dimen>
 </resources>

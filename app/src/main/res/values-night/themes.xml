@@ -1,7 +1,19 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!-- 深色主题：品牌色引用同名颜色资源，由 values-night/colors.xml 提供并自动切换 -->
     <style name="Base.Theme.Androidechomusic" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+        <item name="colorPrimary">@color/echo_primary</item>
+        <item name="colorOnPrimary">@color/echo_on_primary</item>
+        <item name="colorPrimaryContainer">@color/echo_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/echo_on_primary_container</item>
+
+        <item name="colorSecondary">@color/echo_secondary</item>
+        <item name="colorOnSecondary">@color/echo_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/echo_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/echo_on_secondary_container</item>
+
+        <item name="colorTertiary">@color/echo_tertiary</item>
+        <item name="colorOnTertiary">@color/echo_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/echo_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/echo_on_tertiary_container</item>
     </style>
 </resources>

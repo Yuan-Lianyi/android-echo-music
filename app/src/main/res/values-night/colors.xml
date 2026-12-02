@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色模式：同色调提亮，保证与深色表面有足够对比度（F15） -->
+    <color name="echo_primary">#86D6C5</color>
+    <color name="echo_on_primary">#00382F</color>
+    <color name="echo_primary_container">#0B4F45</color>
+    <color name="echo_on_primary_container">#A6F2DF</color>
+
+    <color name="echo_secondary">#B2CCC4</color>
+    <color name="echo_on_secondary">#1D352F</color>
+    <color name="echo_secondary_container">#334B45</color>
+    <color name="echo_on_secondary_container">#CEE9E0</color>
+
+    <color name="echo_tertiary">#A6CCE0</color>
+    <color name="echo_on_tertiary">#0A3546</color>
+    <color name="echo_tertiary_container">#264C5D</color>
+    <color name="echo_on_tertiary_container">#C2E8FB</color>
+</resources>

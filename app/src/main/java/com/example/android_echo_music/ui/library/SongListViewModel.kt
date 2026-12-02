@@ -13,10 +13,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * 本地音乐列表的 ViewModel。
+ * 本地音乐列表的 ViewModel（[C] 维护）。
  *
  * 只消费 [MusicRepository.observeLocalSongs]；文件夹授权由用户主动触发，
- * 不做自动全量扫描。
+ * 不做自动全量扫描。空态、扫描失败都由页面兜底，这里保持失败时保留上一次结果。
  */
 class SongListViewModel(
     private val repository: MusicRepository,
@@ -31,7 +31,7 @@ class SongListViewModel(
         refresh()
     }
 
-    /** 重新扫描已授权文件夹；失败时保留上一次结果。 */
+    /** 重新扫描已授权文件夹；失败时保留上一次结果，不打断浏览。 */
     fun refresh() {
         viewModelScope.launch {
             runCatching { repository.refreshLocalSongs() }

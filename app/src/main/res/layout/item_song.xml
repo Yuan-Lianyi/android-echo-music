@@ -8,7 +8,7 @@
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
-    android:minHeight="64dp"
+    android:minHeight="@dimen/list_item_min_height"
     android:orientation="horizontal"
     android:paddingStart="@dimen/spacing_medium"
     android:paddingTop="@dimen/spacing_small"
@@ -16,8 +16,8 @@
     android:paddingBottom="@dimen/spacing_small">
 
     <FrameLayout
-        android:layout_width="48dp"
-        android:layout_height="48dp">
+        android:layout_width="@dimen/icon_medium"
+        android:layout_height="@dimen/icon_medium">
 
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/coverArt"
@@ -30,8 +30,8 @@
 
         <ImageView
             android:id="@+id/coverNote"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="@dimen/icon_small"
+            android:layout_height="@dimen/icon_small"
             android:layout_gravity="center"
             android:contentDescription="@string/cover_description"
             android:src="@drawable/ic_music_note"
@@ -58,7 +58,7 @@
             android:id="@+id/artistText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/spacing_xsmall"
             android:ellipsize="end"
             android:maxLines="1"
             android:textAppearance="?attr/textAppearanceBodySmall"

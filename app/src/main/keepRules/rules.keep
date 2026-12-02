@@ -1,12 +1,14 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
-#
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# Echo Music R8 keep 规则（C 维护）
+# AGP 会合并 src/main/keepRules 下的所有规则文件并传给 R8；
+# 三方库（Media3 / Room / Coil / Navigation）自带的 consumer rules 已覆盖大部分场景，
+# 这里只保留项目自身靠「字符串反射」查找的类。
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# 主题与播放模式以枚举名持久化到 SharedPreferences，混淆后必须保持名字不变
+-keepclassmembers enum com.example.android_echo_music.common.ThemeMode { *; }
+-keepclassmembers enum com.example.android_echo_music.playback.PlayMode { *; }
+
+# Navigation 图按类名实例化 Fragment，保留类名避免 R8 改名后找不到页面
+-keepnames class * extends androidx.fragment.app.Fragment
+
+# 播放通知 / MediaSession 通过反射读取的入口类（Manifest 中声明，双保险）
+-keep class com.example.android_echo_music.playback.PlaybackService { *; }

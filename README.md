@@ -1,64 +1,88 @@
 # Echo Music
 
-Android 音乐播放器课程项目，目标架构为「**本地文件夹扫描 + 首页网络推荐曲库**」。需求与分工见 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)，数据层设计见 [`docs/DATA_LAYER.md`](docs/DATA_LAYER.md)，文件落位见 [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md)。
+Android 音乐播放器课程项目，架构为「**本地文件夹扫描 + 首页网络推荐曲库**」。需求与分工见 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)，数据层设计见 [`docs/DATA_LAYER.md`](docs/DATA_LAYER.md)，文件落位见 [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md)，Release 打包见 [`docs/RELEASE.md`](docs/RELEASE.md)。
+
+> **当前分支**：`feature/w4-ui`，基于 `origin/main`（`6153a77`，已合入 A/B 的 W3 数据层与播放契约）叠加 C 的 W3/W4 界面与工程化改动。
+> 本分支已接入 **SAF 本地文件夹扫描** 与 **Jamendo 远程曲库**；首页网络歌曲需要在 `local.properties` 配置 `JAMENDO_CLIENT_ID`，未配置时会展示错误态与重试入口。
 
 ## 当前进度
 
 ### 已完成
 
 - **工程底座**：Gradle KTS、Version Catalog、ViewBinding、单 Activity + Navigation Component。
-- **播放模块**：Media3 ExoPlayer、MediaSessionService、MediaController、通知栏控制、播放队列、播放模式、音频焦点和拔耳机暂停；播放契约已统一为 `Playable`。
-- **公共播放契约**：`MusicSource`、`Playable`、`LocalSong`、`RemoteSong`，本地 ID 为 `local:<documentId>`，网络 ID 为 `remote:<serverSongId>`。
-- **本地 / 网络歌单分离**：首页「网络推荐」只加载网络歌曲；底部导航「本地音乐」只展示本地歌曲；搜索覆盖本地歌曲，歌单可同时收录两类歌曲。
-- **Room v2 数据层**：`scan_folder`、`playlist`、`playlist_song`、`favorite`、`play_history` 五张表，用户数据统一用 `mediaId + source` 标识，并提供 v1 → v2 Migration。
-- **数据源拆分**：`data/local/LocalMusicDataSource`、`data/remote/RemoteMusicDataSource` 与 `MusicRepositoryImpl`；当前由演示数据源提供数据，替换为 SAF / Retrofit 实现时 UI 与播放层不用改。
-- **UI 状态**：首页具备加载 / 空 / 错误 / 重试四态，本地列表带数量与空态。
-- **Schema 管理**：Room v1、v2 schema 均导出到 `app/schemas/`。
+- **播放（A）**：Media3 ExoPlayer、MediaSessionService、MediaController、通知栏控制、播放队列、播放模式、音频焦点和拔耳机暂停；播放契约统一为 `Playable`。
+- **数据层（B）**：`MusicSource` / `Playable` / `LocalSong` / `RemoteSong`；Room v2 五张表与 v1 → v2 迁移；`SafLocalMusicDataSource` 递归扫描授权文件夹；`JamendoRemoteMusicDataSource` 分页拉取远程歌曲；歌单、收藏、历史按 `mediaId + source` 持久化。
+- **界面（C，W3）**：
+  - 首页网络曲库：首屏四态、滚动分页、刷新、加载更多失败重试；
+  - 媒体库：SAF 选择文件夹、授权持久化、本地列表与空态；
+  - 播放页：网络歌曲缓冲提示、唱片旋转、进度拖动、模式切换；
+  - 搜索：本地实时过滤 + 空态；
+  - 设置页：主题、动态取色、默认播放模式、版本号；
+  - Android 13+ 首次播放前通过 ActivityResult API 请求通知权限。
+- **工程化（C，W3/W4）**：`AppPreferences`、`ThemeMode`、`ThemeController`、`PermissionExt`、`EmptyStateView`；品牌色板与深色资源；Android 12+ 动态取色；应用图标重绘；R8 + 本地签名的 Release 打包；lint 检查。
 
-### 下一阶段
+### 已知待办
 
-1. 使用 SAF 让用户主动选择音乐文件夹，接入 `scan_folder` 并实现 `SafMusicSource`。
-2. 新增 Retrofit/OkHttp 与自建 Java 服务，把 `FakeRemoteMusicDataSource` 换成真实网络曲库。
-3. 收藏 / 最近播放页面接入已有 Repository 能力。
-4. 搜索合并网络结果；补齐设置页的授权文件夹管理。
+1. A 的播放失败重试与 `PlaybackState.playbackError` 尚未合入，播放页失败重试仍待补。
+2. 设置页的「已授权文件夹管理列表」尚未实现，文件夹选择入口目前在媒体库。
+3. 搜索尚未合并网络结果；收藏 / 最近播放页面待接 B 的 Repository。
+4. 歌词（F14）与桌面小组件（F20）未排期。
 
 ## 运行
 
 ```bash
-# 确认 local.properties 中的 sdk.dir 指向本机 Android SDK
+# 1. local.properties 需要 sdk.dir，首页还需要 Jamendo Client ID
+#    sdk.dir=D\:\\Android\\sdk
+#    JAMENDO_CLIENT_ID=你的_client_id
+
+# 2. 编译调试包
 ./gradlew :app:assembleDebug
 
-# 安装到已连接的设备或模拟器
+# 3. 安装
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-当前本地扫描与网络曲库仍由演示数据源提供，但接口、播放契约和 Room 表结构已按 ADR 0001 落地；接入真实 SAF 与网络服务时只需替换 `data/local`、`data/remote` 下的实现。
+### Release（答辩 / 演示用）
+
+```bash
+# 首次需要按 docs/RELEASE.md 配置本地 keystore.properties 与 keystore/*.jks
+./gradlew :app:assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
 
 ## 代码结构
 
 ```text
 app/src/main/java/com/example/android_echo_music/
-├── AppContainer.kt          手写依赖容器
-├── MainActivity.kt          单 Activity + NavHost
+├── AppContainer.kt          手写依赖容器：SAF + Jamendo + Room + PlayerController
+├── EchoMusicApplication.kt  进程入口：容器初始化 + 主题恢复
+├── MainActivity.kt          单 Activity + NavHost + 动态取色
+├── common/                  AppPreferences、ThemeMode、TimeFormat
 ├── data/
-│   ├── model/               公共数据契约（Playable / LocalSong / RemoteSong / Playlist）
-│   ├── local/               SAF 文件夹选择与本地扫描（当前为演示数据源）
-│   ├── remote/              网络歌曲数据源（当前为演示数据源）
+│   ├── model/               Playable / LocalSong / RemoteSong / Playlist / ScanFolder
+│   ├── local/               SAF 文件夹选择、权限持久化、递归扫描
+│   ├── remote/              Jamendo 数据源、DTO 映射
 │   ├── db/                  Room Entity / DAO / Database
-│   └── repository/          Repository 接口与实现
-├── playback/                Media3 播放核心
-├── ui/                      Fragment / ViewModel / Adapter
-└── common/                  通用工具
+│   └── repository/          MusicRepository、PlaylistRepository、ScanFolderRepository
+├── playback/                Media3 播放核心（A）
+└── ui/                      Fragment / ViewModel / Adapter
+    ├── common/              EmptyStateView、ViewExt、PermissionExt
+    └── theme/               ThemeController（跟随系统 / 浅色 / 深色 / 动态取色）
 ```
 
 依赖方向固定为：`ui → PlayerController / Repository 接口 → data/model`。UI 层不直接依赖 Room、SAF、Retrofit 或 ExoPlayer 实现。
 
 ## 验证记录
 
-已验证通过：
+已在本机验证通过（`feature/w4-ui` 分支）：
 
-- `./gradlew :app:assembleDebug`
-- `./gradlew :app:testDebugUnitTest`（12 个单元测试）
-- `./gradlew :app:assembleDebugAndroidTest`
+- `:app:assembleDebug`（APK 约 14.2 MB）
+- `:app:assembleRelease`（R8 + 资源优化 + release 签名，APK **3.13 MB**，`apksigner verify` 通过）
+- `:app:testDebugUnitTest`（20 个单元测试，0 失败）
+- `:app:assembleDebugAndroidTest`（Room / Jamendo 仪器测试编译通过）
+- `:app:lintDebug`（0 error，3 个既有 warning：2 处 overdraw + 1 处 Jamendo 代码 `UseKtx`）
 
-`lintDebug` 与 `connectedDebugAndroidTest` 待本机环境允许时再执行；此前检查时没有连接真机或模拟器，因此 Room 仪器测试仅完成编译。
+未执行：
+
+- `:app:connectedDebugAndroidTest`：迁移时手机未连接，Room 仪器测试仅完成编译。
+- 真机回归：W4 的浅色 / 深色 / 动态取色、空态与播放页已在迁移前的旧分支通过 Xiaomi 14（Android 16）验收；合并 SAF / Jamendo 后尚未重新跑完整真机流程，建议按 [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) 过一遍。

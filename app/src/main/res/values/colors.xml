@@ -2,4 +2,24 @@
 <resources>
     <!-- 封面占位底色，深色浅色都可用 -->
     <color name="cover_placeholder">#1F4A6572</color>
+
+    <!--
+      Echo Music 品牌色（浅色）。
+      Material 3 只覆盖 primary / secondary / tertiary 三组，其余中性色沿用 DayNight 默认值；
+      深色模式在 values-night/colors.xml 覆盖同名资源，主题里只引用颜色名。
+    -->
+    <color name="echo_primary">#0F6B5C</color>
+    <color name="echo_on_primary">#FFFFFF</color>
+    <color name="echo_primary_container">#A6F2DF</color>
+    <color name="echo_on_primary_container">#00201A</color>
+
+    <color name="echo_secondary">#4B635C</color>
+    <color name="echo_on_secondary">#FFFFFF</color>
+    <color name="echo_secondary_container">#CEE9E0</color>
+    <color name="echo_on_secondary_container">#07201A</color>
+
+    <color name="echo_tertiary">#3F6375</color>
+    <color name="echo_on_tertiary">#FFFFFF</color>
+    <color name="echo_tertiary_container">#C2E8FB</color>
+    <color name="echo_on_tertiary_container">#001F2B</color>
 </resources>

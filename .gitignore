@@ -14,3 +14,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Release 签名（本地生成，勿入库）
+keystore.properties
+keystore/
+*.jks
+*.keystore
