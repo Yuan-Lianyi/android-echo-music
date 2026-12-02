@@ -5,6 +5,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doOnTextChanged
 import androidx.fragment.app.Fragment
@@ -61,8 +63,17 @@ class SearchFragment : Fragment() {
         binding.searchResults.layoutManager = LinearLayoutManager(requireContext())
         binding.searchResults.adapter = adapter
 
+        binding.searchBack.setOnClickListener { findNavController().navigateUp() }
         binding.searchInput.doOnTextChanged { text, _, _, _ ->
             viewModel.onQueryChanged(text?.toString().orEmpty())
+        }
+
+        // 从顶部搜索条进来直接展开键盘，少一次点击
+        binding.searchInput.requestFocus()
+        view.post {
+            if (!isAdded) return@post
+            WindowCompat.getInsetsController(requireActivity().window, view)
+                .show(WindowInsetsCompat.Type.ime())
         }
 
         viewLifecycleOwner.lifecycleScope.launch {

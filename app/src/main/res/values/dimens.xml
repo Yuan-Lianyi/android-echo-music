@@ -27,6 +27,15 @@
     <!-- 列表底部留白，避免最后一项被 FAB / 播放页控件遮挡 -->
     <dimen name="list_bottom_inset">88dp</dimen>
 
+    <!-- 顶部搜索入口：胶囊高度与圆角（圆角取高度一半） -->
+    <dimen name="search_entry_height">48dp</dimen>
+    <dimen name="search_entry_radius">24dp</dimen>
+
+    <!-- 全局正在播放条：条高、封面直径、顶部进度线 -->
+    <dimen name="now_playing_bar_height">64dp</dimen>
+    <dimen name="now_playing_cover_size">44dp</dimen>
+    <dimen name="now_playing_progress_height">2dp</dimen>
+
     <!-- 空态插图与文案间距 -->
     <dimen name="empty_icon_size">72dp</dimen>
     <dimen name="empty_icon_glyph">40dp</dimen>

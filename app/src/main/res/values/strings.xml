@@ -35,7 +35,7 @@
     <string name="cover_description">歌曲封面</string>
 
     <!-- 搜索 -->
-    <string name="search_title">搜索</string>
+    <string name="search_entry_hint">搜索本地音乐</string>
     <string name="search_hint">搜索本地歌名、艺术家或专辑</string>
     <string name="search_idle_title">搜索本地音乐</string>
     <string name="search_idle_subtitle">输入歌名、艺术家或专辑</string>

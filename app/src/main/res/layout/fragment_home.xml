@@ -9,6 +9,12 @@
     android:paddingTop="@dimen/spacing_medium"
     android:paddingEnd="@dimen/spacing_medium">
 
+    <com.example.android_echo_music.ui.common.SearchEntryView
+        android:id="@+id/searchEntry"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/search_entry_height"
+        android:layout_marginBottom="@dimen/spacing_medium" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

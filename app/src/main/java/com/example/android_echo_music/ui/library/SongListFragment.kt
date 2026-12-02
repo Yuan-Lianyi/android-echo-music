@@ -77,6 +77,7 @@ class SongListFragment : Fragment() {
         binding.songList.layoutManager = LinearLayoutManager(requireContext())
         binding.songList.adapter = adapter
         binding.libraryRefreshButton.setOnClickListener { viewModel.refresh() }
+        binding.searchEntry.setOnClickListener { openSearch() }
         binding.chooseFolderButton.setOnClickListener { folderPicker.launch(null) }
         binding.songEmpty.setAction(getString(R.string.action_choose_folder)) {
             folderPicker.launch(null)
@@ -91,6 +92,14 @@ class SongListFragment : Fragment() {
                         getString(R.string.library_song_count, songs.size)
                 }
             }
+        }
+    }
+
+    /** 顶部搜索条是搜索页的唯一入口，重复点击时不重复压栈。 */
+    private fun openSearch() {
+        val controller = findNavController()
+        if (controller.currentDestination?.id != R.id.searchFragment) {
+            controller.navigate(R.id.searchFragment)
         }
     }
 
