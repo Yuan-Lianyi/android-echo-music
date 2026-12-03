@@ -99,6 +99,41 @@
         android:textColor="?attr/colorOnSurfaceVariant"
         tools:text="林间乐队" />
 
+    <!-- 收藏 / 下载：放在歌名与进度条之间的操作区，收藏使用黄色星标 -->
+    <LinearLayout
+        android:id="@+id/actionRow"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="@dimen/spacing_medium"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/collectButton"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="@dimen/touch_target"
+            android:text="@string/action_collect"
+            android:textColor="@color/collect_tint"
+            app:icon="@drawable/ic_star_border"
+            app:iconTint="@color/collect_tint" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/downloadActionButton"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/spacing_small"
+            android:minWidth="@dimen/touch_target"
+            android:text="@string/action_download"
+            android:visibility="gone"
+            app:icon="@drawable/ic_download"
+            app:iconTint="?attr/colorOnSurfaceVariant"
+            tools:visibility="visible" />
+    </LinearLayout>
+
     <Space
         android:layout_width="match_parent"
         android:layout_height="0dp"

@@ -1,5 +1,6 @@
 package com.example.android_echo_music.data.remote
 
+import android.util.Log
 import com.example.android_echo_music.BuildConfig
 import com.example.android_echo_music.data.model.RemoteSong
 import kotlinx.coroutines.Dispatchers
@@ -30,16 +31,21 @@ class JamendoRemoteMusicDataSource : RemoteMusicDataSource {
         if (page < 0 || size <= 0) return emptyList()
         val trimmedKeyword = keyword.trim()
         if (trimmedKeyword.isEmpty()) return emptyList()
-        // fuzzysearch 跨歌名 / 艺术家 / 专辑做模糊匹配，对应 F12 的数据侧能力
+        // Jamendo tracks 的自由文本检索参数是 search，会同时匹配歌名 / 专辑 / 艺术家 / 标签；
+        // 注意没有 fuzzysearch 参数（fuzzytags 只用于标签），传错会退化成默认热门列表。
         return request(
-            buildUrl(page, size, extraParams = mapOf("fuzzysearch" to trimmedKeyword))
+            buildUrl(page, size, extraParams = mapOf("search" to trimmedKeyword))
         )
     }
 
     private suspend fun request(url: String): List<RemoteSong> =
         withContext(Dispatchers.IO) {
             if (BuildConfig.JAMENDO_CLIENT_ID.isBlank()) {
-                throw IllegalStateException("JAMENDO_CLIENT_ID is missing")
+                val error = IllegalStateException(
+                    "JAMENDO_CLIENT_ID is missing：local.properties 未配置或未重新构建"
+                )
+                Log.e(TAG, "request failed: url=$url", error)
+                throw error
             }
 
             val connection = (URL(url).openConnection() as HttpURLConnection)
@@ -52,10 +58,17 @@ class JamendoRemoteMusicDataSource : RemoteMusicDataSource {
 
             try {
                 if (connection.responseCode !in 200..299) {
-                    throw IOException("HTTP ${connection.responseCode}")
+                    val body = connection.errorStream?.bufferedReader()?.use { it.readText() }
+                        .orEmpty()
+                        .take(300)
+                    throw IOException("HTTP ${connection.responseCode} $body")
                 }
                 val body = connection.inputStream.bufferedReader().readText()
                 JamendoTrackDto.listFrom(body).map { it.toRemoteSong() }
+            } catch (e: Exception) {
+                // 首页只显示统一错误态，这里把真实原因打进 logcat，便于定位
+                Log.e(TAG, "request failed: url=$url", e)
+                throw e
             } finally {
                 connection.disconnect()
             }
@@ -75,7 +88,7 @@ class JamendoRemoteMusicDataSource : RemoteMusicDataSource {
             "imagesize" to "300",
             "type" to "single albumtrack"
         )
-        parameters.putAll(extraParams)
+parameters.putAll(extraParams)
         return parameters.entries.joinToString(
             separator = "&",
             prefix = "$BASE_URL?"
@@ -87,6 +100,7 @@ class JamendoRemoteMusicDataSource : RemoteMusicDataSource {
     }
 
     private companion object {
+        const val TAG = "JamendoRemote"
         const val BASE_URL = "https://api.jamendo.com/v3.0/tracks/"
     }
 }

@@ -2,6 +2,7 @@ package com.example.android_echo_music.data.repository
 
 import com.example.android_echo_music.data.model.MusicSource
 import com.example.android_echo_music.data.model.PlayHistory
+import com.example.android_echo_music.data.model.Playable
 import com.example.android_echo_music.data.model.Playlist
 import kotlinx.coroutines.flow.Flow
 
@@ -35,16 +36,19 @@ interface PlaylistRepository {
 
     fun observeFavoriteMediaIds(): Flow<List<String>>
 
+    /** 收藏歌曲（含元数据），按收藏时间倒序；收藏列表页直接渲染。 */
+    fun observeFavoriteSongs(): Flow<List<Playable>>
+
     fun observeIsFavorite(mediaId: String): Flow<Boolean>
 
     suspend fun setFavorite(
-        mediaId: String,
-        source: MusicSource,
+        song: Playable,
         favorite: Boolean,
         now: Long = System.currentTimeMillis()
     )
 
-    suspend fun toggleFavorite(mediaId: String, source: MusicSource)
+    /** 收藏 / 取消收藏；写入时保存完整元数据，搜索结果也能直接展示。 */
+    suspend fun toggleFavorite(song: Playable)
 
     fun observePlayHistory(): Flow<List<PlayHistory>>
 

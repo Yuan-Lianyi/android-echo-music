@@ -27,13 +27,23 @@ import com.example.android_echo_music.ui.library.SongAdapter
 import com.example.android_echo_music.ui.playlist.AddToPlaylistSheet
 import kotlinx.coroutines.launch
 
-/** 搜索页：按歌名 / 艺术家 / 专辑实时过滤。 */
+/**
+ * 搜索页：从首页进入时搜索网络曲库，从本地音乐页进入时搜索本地歌曲。
+ *
+ * 来源通过导航参数 [ARG_SOURCE] 传入，页面本身不关心数据来自 SAF 还是 Jamendo。
+ */
 class SearchFragment : Fragment() {
 
     private var _binding: FragmentSearchBinding? = null
     private val binding get() = _binding!!
 
     private lateinit var adapter: SongAdapter
+
+    private val searchScope: SearchScope by lazy {
+        arguments?.getString(ARG_SOURCE)
+            ?.let { name -> runCatching { SearchScope.valueOf(name) }.getOrNull() }
+            ?: SearchScope.LOCAL
+    }
 
     /** 拒绝通知权限不影响播放，只是通知栏不显示。 */
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -42,7 +52,13 @@ class SearchFragment : Fragment() {
 
     private val viewModel: SearchViewModel by viewModels {
         viewModelFactory {
-            initializer { SearchViewModel(appContainer.musicRepository) }
+            initializer {
+                SearchViewModel(
+                    musicRepository = appContainer.musicRepository,
+                    playlistRepository = appContainer.playlistRepository,
+                    scope = searchScope
+                )
+            }
         }
     }
 
@@ -58,10 +74,16 @@ class SearchFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         adapter = SongAdapter(
             onSongClick = ::playSong,
-            onSongLongClick = ::showAddToPlaylistSheet
+            onSongLongClick = ::showAddToPlaylistSheet,
+            onCollectClick = viewModel::toggleCollect
         )
         binding.searchResults.layoutManager = LinearLayoutManager(requireContext())
         binding.searchResults.adapter = adapter
+
+        binding.searchInputLayout.hint = getString(
+            if (searchScope == SearchScope.REMOTE) R.string.search_hint_remote
+            else R.string.search_hint_local
+        )
 
         binding.searchBack.setOnClickListener { findNavController().navigateUp() }
         binding.searchInput.doOnTextChanged { text, _, _, _ ->
@@ -78,33 +100,72 @@ class SearchFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.results.collect { songs ->
-                    adapter.submitList(songs)
-                    val keyword = binding.searchInput.text?.toString().orEmpty()
-                    binding.searchEmpty.isVisible = songs.isEmpty()
-                    if (keyword.isBlank()) {
-                        binding.searchEmpty.setContent(
-                            R.drawable.ic_search,
-                            getString(R.string.search_idle_title),
-                            getString(R.string.search_idle_subtitle)
-                        )
-                    } else {
-                        binding.searchEmpty.setContent(
-                            R.drawable.ic_search,
-                            getString(R.string.search_empty, keyword),
-                            getString(R.string.search_empty_subtitle)
-                        )
-                    }
+                launch {
+                    viewModel.state.collect(::render)
+                }
+                launch {
+                    viewModel.collectedIds.collect { adapter.setCollectedIds(it) }
                 }
             }
         }
     }
 
+    private fun render(state: SearchUiState) {
+        val songs = (state as? SearchUiState.Content)?.songs.orEmpty()
+        adapter.submitList(songs)
+
+        binding.searchResults.isVisible = state is SearchUiState.Content
+        binding.searchLoading.isVisible = state is SearchUiState.Loading
+        binding.searchEmpty.isVisible = state is SearchUiState.Idle ||
+            state is SearchUiState.Empty ||
+            state is SearchUiState.Error
+
+        when (state) {
+            SearchUiState.Idle -> {
+                binding.searchEmpty.setContent(
+                    R.drawable.ic_search,
+                    getString(
+                        if (searchScope == SearchScope.REMOTE) R.string.search_idle_title_remote
+                        else R.string.search_idle_title_local
+                    ),
+                    getString(
+                        if (searchScope == SearchScope.REMOTE) R.string.search_idle_subtitle_remote
+                        else R.string.search_idle_subtitle_local
+                    )
+                )
+                binding.searchEmpty.clearAction()
+            }
+
+            is SearchUiState.Empty -> {
+                binding.searchEmpty.setContent(
+                    R.drawable.ic_search,
+                    getString(R.string.search_empty, state.keyword),
+                    getString(R.string.search_empty_subtitle)
+                )
+                binding.searchEmpty.clearAction()
+            }
+
+            is SearchUiState.Error -> {
+                binding.searchEmpty.setContent(
+                    R.drawable.ic_cloud_off,
+                    getString(R.string.search_error_title),
+                    getString(R.string.search_error_subtitle)
+                )
+                binding.searchEmpty.setAction(getString(R.string.action_retry)) { viewModel.retry() }
+            }
+
+            is SearchUiState.Loading, is SearchUiState.Content -> Unit
+        }
+    }
+
     private fun playSong(song: Playable) {
         ensureNotificationPermission(notificationPermissionLauncher)
-        appContainer.playerController.play(song, viewModel.results.value)
+        appContainer.playerController.play(song, currentSongs())
         findNavController().navigate(R.id.action_global_player)
     }
+
+    private fun currentSongs(): List<Playable> =
+        (viewModel.state.value as? SearchUiState.Content)?.songs.orEmpty()
 
     private fun showAddToPlaylistSheet(song: Playable) {
         AddToPlaylistSheet.newInstance(song)
@@ -115,5 +176,10 @@ class SearchFragment : Fragment() {
         binding.searchResults.adapter = null
         _binding = null
         super.onDestroyView()
+    }
+
+    companion object {
+        /** 导航参数：搜索范围（[SearchScope] 的 name）。 */
+        const val ARG_SOURCE = "searchSource"
     }
 }

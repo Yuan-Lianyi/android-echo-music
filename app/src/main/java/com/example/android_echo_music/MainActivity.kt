@@ -50,9 +50,11 @@ class MainActivity : AppCompatActivity() {
 
         navController.addOnDestinationChangedListener { _, destination, _ ->
             currentDestinationId = destination.id
-            // 播放页全屏；搜索页是从顶部搜索条进入的子页面，用返回键退出，都不显示底部导航
+            // 播放页全屏；搜索、文件夹、收藏都是从列表进入的子页面，用返回键退出
             binding.bottomNav.isVisible = destination.id != R.id.playerFragment &&
-                destination.id != R.id.searchFragment
+                destination.id != R.id.searchFragment &&
+                destination.id != R.id.folderSongsFragment &&
+                destination.id != R.id.favoritesFragment
             renderNowPlayingBarVisibility()
         }
 

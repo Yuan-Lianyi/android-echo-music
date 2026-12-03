@@ -66,6 +66,18 @@
             tools:text="林间乐队 · 城市回声" />
     </LinearLayout>
 
+    <ImageButton
+        android:id="@+id/collectButton"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/action_collect"
+        android:padding="8dp"
+        android:src="@drawable/ic_star_border"
+        android:visibility="gone"
+        app:tint="@color/collect_tint"
+        tools:visibility="visible" />
+
     <TextView
         android:id="@+id/durationText"
         android:layout_width="wrap_content"

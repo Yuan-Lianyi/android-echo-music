@@ -48,7 +48,31 @@
         android:id="@+id/searchFragment"
         android:name="com.example.android_echo_music.ui.search.SearchFragment"
         android:label="@string/nav_search"
-        tools:layout="@layout/fragment_search" />
+        tools:layout="@layout/fragment_search">
+
+        <!-- 首页传 REMOTE（搜网络），本地音乐页传 LOCAL（搜本地） -->
+        <argument
+            android:name="searchSource"
+            android:defaultValue="LOCAL"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/folderSongsFragment"
+        android:name="com.example.android_echo_music.ui.library.FolderSongsFragment"
+        android:label="@string/library_title"
+        tools:layout="@layout/fragment_folder_songs">
+
+        <argument
+            android:name="folderName"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/favoritesFragment"
+        android:name="com.example.android_echo_music.ui.favorites.FavoritesFragment"
+        android:label="@string/favorites_title"
+        tools:layout="@layout/fragment_favorites" />
 
     <fragment
         android:id="@+id/settingsFragment"

@@ -46,7 +46,7 @@
         android:layout_marginTop="@dimen/spacing_xsmall"
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textColor="?attr/colorOnSurfaceVariant"
-        tools:text="8 首本地歌曲" />
+        tools:text="3 个文件夹 · 8 首歌曲" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/chooseFolderButton"
@@ -63,7 +63,7 @@
         android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/songList"
+            android:id="@+id/folderList"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"

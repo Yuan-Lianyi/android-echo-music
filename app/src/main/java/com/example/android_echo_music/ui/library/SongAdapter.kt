@@ -13,17 +13,27 @@ import com.example.android_echo_music.databinding.ItemSongBinding
 import com.example.android_echo_music.ui.common.loadCoverArt
 
 /**
- * 歌曲列表适配器：标题 / 艺术家 / 时长 / 封面。
+ * 歌曲列表适配器：标题 / 艺术家 / 时长 / 封面 /（可选）收藏黄星。
  *
- * 数据项是统一的 [Playable]，本地歌单与网络歌单共用同一个 Adapter；
- * 用 [Playable.mediaId] 做 DiffUtil 主键，本地与网络 ID 不会互相冲突。
- *
- * [onSongLongClick] 供「添加到歌单」等长按操作使用，不传则只响应点击。
+ * [onSongLongClick] 供「添加到歌单」等长按操作使用，不传则只响应点击；
+ * [onCollectClick] 不传时整行不显示黄星。下载入口只在播放页提供。
  */
 class SongAdapter(
     private val onSongClick: (Playable) -> Unit,
-    private val onSongLongClick: ((Playable) -> Unit)? = null
+    private val onSongLongClick: ((Playable) -> Unit)? = null,
+    private val onCollectClick: ((Playable) -> Unit)? = null
 ) : ListAdapter<Playable, SongAdapter.SongViewHolder>(DIFF_CALLBACK) {
+
+    private var collectedIds: Set<String> = emptySet()
+
+    /** 收藏状态变化时只刷新黄星，不重新绑定整行。 */
+    fun setCollectedIds(ids: Set<String>) {
+        if (collectedIds == ids) return
+        collectedIds = ids
+        if (itemCount > 0) {
+            notifyItemRangeChanged(0, itemCount, PAYLOAD_COLLECT)
+        }
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongViewHolder {
         val binding = ItemSongBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -32,6 +42,18 @@ class SongAdapter(
 
     override fun onBindViewHolder(holder: SongViewHolder, position: Int) {
         holder.bind(getItem(position))
+    }
+
+    override fun onBindViewHolder(
+        holder: SongViewHolder,
+        position: Int,
+        payloads: MutableList<Any>
+    ) {
+        if (payloads.contains(PAYLOAD_COLLECT)) {
+            holder.bindCollect(getItem(position))
+            return
+        }
+        super.onBindViewHolder(holder, position, payloads)
     }
 
     inner class SongViewHolder(
@@ -51,15 +73,35 @@ class SongAdapter(
             binding.coverArt.loadCoverArt(song.albumArtUri)
             binding.coverNote.isVisible = song.albumArtUri.isNullOrBlank()
 
+            bindCollect(song)
+
             binding.root.setOnClickListener { onSongClick(song) }
             binding.root.setOnLongClickListener {
                 onSongLongClick?.invoke(song)
                 onSongLongClick != null
             }
         }
+
+        fun bindCollect(song: Playable) {
+            val callback = onCollectClick
+            binding.collectButton.isVisible = callback != null
+            if (callback == null) return
+
+            val collected = song.mediaId in collectedIds
+            binding.collectButton.isSelected = collected
+            binding.collectButton.setImageResource(
+                if (collected) R.drawable.ic_star else R.drawable.ic_star_border
+            )
+            binding.collectButton.contentDescription = binding.root.context.getString(
+                if (collected) R.string.action_unfavorite else R.string.action_collect
+            )
+            binding.collectButton.setOnClickListener { callback(song) }
+        }
     }
 
     private companion object {
+        const val PAYLOAD_COLLECT = "collect"
+
         val DIFF_CALLBACK = object : DiffUtil.ItemCallback<Playable>() {
             override fun areItemsTheSame(oldItem: Playable, newItem: Playable): Boolean =
                 oldItem.mediaId == newItem.mediaId

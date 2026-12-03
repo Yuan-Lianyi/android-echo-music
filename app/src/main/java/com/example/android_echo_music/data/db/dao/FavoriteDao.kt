@@ -29,6 +29,10 @@ abstract class FavoriteDao {
     @Query("SELECT mediaId FROM favorite ORDER BY createdAt DESC")
     abstract fun observeFavoriteMediaIds(): Flow<List<String>>
 
+    /** 收藏列表（含歌曲元数据），供「我的收藏」直接渲染。 */
+    @Query("SELECT * FROM favorite ORDER BY createdAt DESC")
+    abstract fun observeFavorites(): Flow<List<FavoriteEntity>>
+
     /**
      * 原子翻转收藏状态。
      *
@@ -37,12 +41,10 @@ abstract class FavoriteDao {
      * 不存在「先查后写」之间被并发调用插入的窗口。
      */
     @Transaction
-    open suspend fun toggle(mediaId: String, source: String, now: Long) {
-        val insertedRowId = insertIgnore(
-            FavoriteEntity(mediaId = mediaId, source = source, createdAt = now)
-        )
+    open suspend fun toggle(favorite: FavoriteEntity) {
+        val insertedRowId = insertIgnore(favorite)
         if (insertedRowId == -1L) {
-            delete(mediaId)
+            delete(favorite.mediaId)
         }
     }
 }

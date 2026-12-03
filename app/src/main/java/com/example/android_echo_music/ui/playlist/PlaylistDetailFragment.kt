@@ -66,7 +66,8 @@ class PlaylistDetailFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         adapter = SongAdapter(
             onSongClick = ::playSong,
-            onSongLongClick = ::confirmRemoveSong
+            onSongLongClick = ::confirmRemoveSong,
+            onCollectClick = viewModel::toggleCollect
         )
         binding.songList.layoutManager = LinearLayoutManager(requireContext())
         binding.songList.adapter = adapter
@@ -86,6 +87,9 @@ class PlaylistDetailFragment : Fragment() {
                         binding.songEmpty.isVisible = songs.isEmpty()
                         binding.playAllButton.isEnabled = songs.isNotEmpty()
                     }
+                }
+                launch {
+                    viewModel.collectedIds.collect { adapter.setCollectedIds(it) }
                 }
                 launch {
                     viewModel.errorMessage.collect { message ->

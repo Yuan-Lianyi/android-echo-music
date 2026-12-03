@@ -6,6 +6,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.example.android_echo_music.R
 
@@ -38,6 +39,11 @@ class SearchEntryView @JvmOverloads constructor(
 
         LayoutInflater.from(context).inflate(R.layout.view_search_entry, this, true)
         applyRipple()
+    }
+
+    /** 首页与本地音乐页共用同一个搜索条，只改提示文案（搜网络 / 搜本地）。 */
+    fun setHint(text: CharSequence) {
+        findViewById<TextView>(R.id.searchEntryHint).text = text
     }
 
     /** 点击水波纹跟随主题色，深色模式与动态取色都不需要额外资源。 */

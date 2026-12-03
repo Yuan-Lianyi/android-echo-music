@@ -5,7 +5,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -65,13 +64,21 @@ class PlaylistListFragment : Fragment() {
                 hintRes = R.string.playlist_create_hint
             ) { name -> viewModel.createPlaylist(name) }
         }
+        binding.favoritesEntry.setOnClickListener {
+            findNavController().navigate(R.id.favoritesFragment)
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     viewModel.playlists.collect { playlists ->
                         adapter.submitList(playlists)
-                        binding.playlistEmpty.isVisible = playlists.isEmpty()
+                    }
+                }
+                launch {
+                    viewModel.favoriteCount.collect { count ->
+                        binding.favoritesEntryCount.text =
+                            getString(R.string.favorites_song_count, count)
                     }
                 }
                 launch {

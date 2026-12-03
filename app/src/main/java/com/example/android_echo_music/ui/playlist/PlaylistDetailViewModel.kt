@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -38,6 +39,11 @@ class PlaylistDetailViewModel(
         mediaIds.mapNotNull { mediaId -> playableByMediaId[mediaId] }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** 列表行上的收藏黄星状态。 */
+    val collectedIds: StateFlow<Set<String>> = playlistRepository.observeFavoriteMediaIds()
+        .map { it.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
@@ -57,6 +63,10 @@ class PlaylistDetailViewModel(
 
     fun removeSong(mediaId: String) = runOperation {
         playlistRepository.removeSongFromPlaylist(playlistId, mediaId)
+    }
+
+    fun toggleCollect(song: Playable) = runOperation {
+        playlistRepository.toggleFavorite(song)
     }
 
     /** 删除成功后回调，由 Fragment 关闭详情页。 */
