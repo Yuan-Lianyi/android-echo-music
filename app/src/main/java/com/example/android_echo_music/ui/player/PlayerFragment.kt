@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.widget.SeekBar
+import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -18,6 +19,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.fragment.findNavController
 import com.example.android_echo_music.R
 import com.example.android_echo_music.common.TimeFormat
+import com.example.android_echo_music.data.download.DownloadState
+import com.example.android_echo_music.data.model.MusicSource
 import com.example.android_echo_music.data.model.Playable
 import com.example.android_echo_music.databinding.FragmentPlayerBinding
 import com.example.android_echo_music.playback.PlayMode
@@ -42,7 +45,13 @@ class PlayerFragment : Fragment() {
 
     private val viewModel: PlayerViewModel by viewModels {
         viewModelFactory {
-            initializer { PlayerViewModel(appContainer.playerController) }
+            initializer {
+                PlayerViewModel(
+                    controller = appContainer.playerController,
+                    playlistRepository = appContainer.playlistRepository,
+                    downloadRepository = appContainer.downloadRepository
+                )
+            }
         }
     }
 
@@ -67,6 +76,16 @@ class PlayerFragment : Fragment() {
         binding.nextButton.setOnClickListener { viewModel.next() }
         binding.prevButton.setOnClickListener { viewModel.previous() }
         binding.modeButton.setOnClickListener { viewModel.cycleMode() }
+        binding.collectButton.setOnClickListener {
+            val wasCollected = viewModel.isCollected.value
+            viewModel.toggleCollect()
+            Toast.makeText(
+                requireContext(),
+                if (wasCollected) R.string.favorite_removed else R.string.favorite_added,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        binding.downloadActionButton.setOnClickListener { viewModel.downloadCurrentSong() }
 
         binding.progressBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
@@ -85,15 +104,67 @@ class PlayerFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.state.collect(::render)
+                launch {
+                    viewModel.state.collect(::render)
+                }
+                launch {
+                    viewModel.isCollected.collect(::renderCollect)
+                }
+                launch {
+                    viewModel.downloadStates.collect {
+                        renderDownload(viewModel.state.value.currentPlayable)
+                    }
+                }
             }
         }
+    }
+
+    /** 下载按钮只对网络歌曲显示：下载中 / 已下载时禁用，避免重复请求。 */
+    private fun renderDownload(song: Playable?) {
+        if (song == null || song.source != MusicSource.REMOTE) {
+            binding.downloadActionButton.isVisible = false
+            return
+        }
+        binding.downloadActionButton.isVisible = true
+
+        val state = viewModel.downloadStates.value[song.mediaId]
+        val downloading = state is DownloadState.Downloading
+        val downloaded = state is DownloadState.Downloaded
+
+        binding.downloadActionButton.isEnabled = !downloading && !downloaded
+        binding.downloadActionButton.alpha = if (downloading) 0.5f else 1f
+        binding.downloadActionButton.setIconResource(
+            if (downloaded) R.drawable.ic_download_done else R.drawable.ic_download
+        )
+        binding.downloadActionButton.text = getString(
+            when {
+                downloading -> R.string.action_downloading
+                downloaded -> R.string.action_downloaded
+                state is DownloadState.Failed -> R.string.action_download_retry
+                else -> R.string.action_download
+            }
+        )
+    }
+
+    private fun renderCollect(collected: Boolean) {
+        binding.collectButton.isSelected = collected
+        binding.collectButton.setIconResource(
+            if (collected) R.drawable.ic_star else R.drawable.ic_star_border
+        )
+        binding.collectButton.text = getString(
+            if (collected) R.string.action_collected else R.string.action_collect
+        )
+        binding.collectButton.contentDescription = getString(
+            if (collected) R.string.action_unfavorite else R.string.action_collect
+        )
     }
 
     private fun render(state: PlaybackState) {
         val song = state.currentPlayable
         binding.titleText.text = song?.title ?: getString(R.string.player_no_song)
         binding.artistText.text = song?.artist.orEmpty()
+        binding.collectButton.isEnabled = song != null
+        renderDownload(song)
 
         if (song?.mediaId != lastMediaId) {
             lastMediaId = song?.mediaId

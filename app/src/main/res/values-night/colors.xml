@@ -15,4 +15,7 @@
     <color name="echo_on_tertiary">#0A3546</color>
     <color name="echo_tertiary_container">#264C5D</color>
     <color name="echo_on_tertiary_container">#C2E8FB</color>
+
+    <!-- 深色模式下的收藏黄星 -->
+    <color name="collect_yellow">#FFD54F</color>
 </resources>

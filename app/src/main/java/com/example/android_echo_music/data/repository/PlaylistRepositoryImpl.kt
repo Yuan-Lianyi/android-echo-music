@@ -6,8 +6,10 @@ import com.example.android_echo_music.data.db.dao.PlayHistoryDao
 import com.example.android_echo_music.data.db.dao.PlaylistDao
 import com.example.android_echo_music.data.db.entity.FavoriteEntity
 import com.example.android_echo_music.data.db.entity.PlaylistEntity
+import com.example.android_echo_music.data.model.Favorite
 import com.example.android_echo_music.data.model.MusicSource
 import com.example.android_echo_music.data.model.PlayHistory
+import com.example.android_echo_music.data.model.Playable
 import com.example.android_echo_music.data.model.Playlist
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -84,34 +86,25 @@ class PlaylistRepositoryImpl(
         return favoriteDao.observeFavoriteMediaIds()
     }
 
+    override fun observeFavoriteSongs(): Flow<List<Playable>> {
+        return favoriteDao.observeFavorites().map { entities -> entities.map { it.toFavorite() } }
+    }
+
     override fun observeIsFavorite(mediaId: String): Flow<Boolean> {
         return favoriteDao.observeIsFavorite(mediaId)
     }
 
-    override suspend fun setFavorite(
-        mediaId: String,
-        source: MusicSource,
-        favorite: Boolean,
-        now: Long
-    ) {
+    override suspend fun setFavorite(song: Playable, favorite: Boolean, now: Long) {
         if (favorite) {
-            favoriteDao.upsert(
-                FavoriteEntity(
-                    mediaId = mediaId,
-                    source = source.name,
-                    createdAt = now
-                )
-            )
+            favoriteDao.upsert(song.toFavoriteEntity(now))
         } else {
-            favoriteDao.delete(mediaId)
+            favoriteDao.delete(song.mediaId)
         }
     }
 
-    override suspend fun toggleFavorite(mediaId: String, source: MusicSource) {
+    override suspend fun toggleFavorite(song: Playable) {
         favoriteDao.toggle(
-            mediaId = mediaId,
-            source = source.name,
-            now = System.currentTimeMillis()
+            song.toFavoriteEntity(now = System.currentTimeMillis())
         )
     }
 
@@ -145,6 +138,33 @@ class PlaylistRepositoryImpl(
             songCount = songCount
         )
     }
+
+    private fun Playable.toFavoriteEntity(now: Long): FavoriteEntity = FavoriteEntity(
+        mediaId = mediaId,
+        source = source.name,
+        createdAt = now,
+        title = title,
+        artist = artist,
+        album = album,
+        durationMs = durationMs,
+        mediaUri = mediaUri,
+        albumArtUri = albumArtUri,
+        folder = folder
+    )
+
+    /** 旧版本收藏没有元数据，标题留空交给 FavoritesViewModel 用缓存回填。 */
+    private fun FavoriteEntity.toFavorite(): Favorite = Favorite(
+        mediaId = mediaId,
+        source = source.toMusicSource(),
+        title = title,
+        artist = artist,
+        album = album,
+        durationMs = durationMs,
+        mediaUri = mediaUri,
+        albumArtUri = albumArtUri,
+        folder = folder,
+        createdAt = createdAt
+    )
 
     /** 历史数据里出现未知来源时按本地处理，避免一处脏数据导致页面崩溃。 */
     private fun String.toMusicSource(): MusicSource =

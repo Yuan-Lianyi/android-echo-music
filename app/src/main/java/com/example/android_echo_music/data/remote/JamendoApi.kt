@@ -15,7 +15,7 @@ interface JamendoApi {
      * 拉取一页歌曲。
      *
      * @param offset 偏移量，等于 `page * size`（Jamendo 用偏移量而非页码分页）。
-     * @param fuzzySearch 非空时追加 `fuzzysearch`，跨歌名 / 艺术家 / 专辑模糊匹配。
+     * @param search 非空时追加 `search`，Jamendo 自由文本检索（歌名 / 专辑 / 艺术家 / 标签）。
      */
     @GET("v3.0/tracks/")
     suspend fun tracks(
@@ -25,6 +25,6 @@ interface JamendoApi {
         @Query("audioformat") audioFormat: String,
         @Query("imagesize") imageSize: Int,
         @Query("type") type: String,
-        @Query("fuzzysearch") fuzzySearch: String? = null
+        @Query("search") search: String? = null
     ): JamendoResponse
 }

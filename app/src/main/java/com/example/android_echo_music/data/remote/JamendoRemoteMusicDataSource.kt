@@ -47,7 +47,8 @@ class JamendoRemoteMusicDataSource(
         if (page < 0 || size <= 0) return emptyList()
         val query = keyword.trim()
         if (query.isEmpty()) return emptyList()
-        // fuzzysearch 跨歌名 / 艺术家 / 专辑做模糊匹配，对应 F12 的数据侧能力
+        // Jamendo 的自由文本检索参数是 search（会匹配歌名 / 专辑 / 艺术家 / 标签），
+        // 没有 fuzzysearch 参数；传错会退化成默认热门列表。
         return request {
             api.tracks(
                 clientId = requireClientId(),
@@ -56,7 +57,7 @@ class JamendoRemoteMusicDataSource(
                 audioFormat = AUDIO_FORMAT,
                 imageSize = IMAGE_SIZE,
                 type = TRACK_TYPE,
-                fuzzySearch = query
+                search = query
             )
         }
     }

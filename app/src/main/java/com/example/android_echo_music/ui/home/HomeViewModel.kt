@@ -1,15 +1,18 @@
 package com.example.android_echo_music.ui.home
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.android_echo_music.data.model.Playable
 import com.example.android_echo_music.data.repository.MusicRepository
+import com.example.android_echo_music.data.repository.PlaylistRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -39,7 +42,8 @@ sealed interface HomeUiState {
  * 首屏失败展示整页错误 + 重试；加载更多失败只显示底部重试，已加载的列表保留。
  */
 class HomeViewModel(
-    private val repository: MusicRepository
+    private val repository: MusicRepository,
+    private val playlistRepository: PlaylistRepository
 ) : ViewModel() {
 
     private data class PagingState(
@@ -72,8 +76,19 @@ class HomeViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState.Loading)
 
+    /** 列表行上的收藏黄星状态。 */
+    val collectedIds: StateFlow<Set<String>> = playlistRepository.observeFavoriteMediaIds()
+        .map { it.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
     init {
         refresh()
+    }
+
+    fun toggleCollect(song: Playable) {
+        viewModelScope.launch {
+            runCatching { playlistRepository.toggleFavorite(song) }
+        }
     }
 
     /** 重新拉取首屏；同时取消正在进行的翻页请求，避免旧页追加到新列表。 */
@@ -99,6 +114,7 @@ class HomeViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Log.e(TAG, "首屏加载失败（page=0, size=$PAGE_SIZE）", e)
                 paging.update { it.copy(loading = false, failed = true) }
             }
         }
@@ -122,6 +138,7 @@ class HomeViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Log.e(TAG, "加载更多失败（page=$page, size=$PAGE_SIZE）", e)
                 paging.update { it.copy(loadingMore = false, loadMoreFailed = true) }
             }
         }
@@ -134,6 +151,7 @@ class HomeViewModel(
     }
 
     private companion object {
+        const val TAG = "HomeViewModel"
         const val PAGE_SIZE = MusicRepository.DEFAULT_PAGE_SIZE
     }
 }

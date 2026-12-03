@@ -2,7 +2,7 @@
 
 > 范围：SAF 文件夹扫描、网络歌曲数据源、Room 数据库、Repository 边界与数据库迁移。
 > 架构决策：见 [ADR 0001](adr/0001-playable-hybrid-music-architecture.md)。
-> 当前代码状态（2026-12-03 校正）：Room v2、`Playable` 契约、`scan_folder`、v1 → v2 迁移均已合入；
+> 当前代码状态（2026-12-03 校正）：Room v5（收藏元数据 + 回退掉临时喜欢表）、`Playable` 契约、`scan_folder`、v1 → v5 迁移均已合入；
 > SAF 扫描（`SafLocalMusicDataSource`）、Jamendo 网络数据源（`JamendoRemoteMusicDataSource`）、Repository 聚合全部落地，`FakeLocalMusicDataSource` 已不再挂载。
 > 分层边界：`data/**` 与契约由 B 维护，`ui/**` 由 C 维护；本文件只讨论数据层，不涉及界面实现。
 
@@ -102,13 +102,21 @@ interface Playable {
 
 同一首歌在同一个歌单中由联合主键 `(playlistId, mediaId)` 去重。
 
-### 3.4 `favorite`：收藏
+### 3.4 `favorite`：收藏（黄星）
+
+v3 起收藏同时保存歌曲元数据，`observeFavoriteSongs()` 因此不依赖首页 / 扫描缓存，
+搜索结果里直接收藏的网络歌曲也能在「我的收藏」中展示与播放。
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `mediaId` | TEXT PK | `Playable.mediaId` |
 | `source` | TEXT NOT NULL | `LOCAL` 或 `REMOTE` |
 | `createdAt` | INTEGER NOT NULL | 收藏时间 |
+| `title` / `artist` / `album` | TEXT NOT NULL | 收藏时的歌曲展示信息（v2 旧数据为空串） |
+| `durationMs` | INTEGER NOT NULL | 时长，毫秒 |
+| `mediaUri` | TEXT NOT NULL | 可播放地址（本地 content/file URI 或网络音频 URL） |
+| `albumArtUri` | TEXT NULL | 封面地址，可为空 |
+| `folder` | TEXT NOT NULL | 本地歌曲所在文件夹，网络歌曲为空串 |
 
 ### 3.5 `play_history`：最近播放
 
@@ -131,6 +139,7 @@ interface Playable {
 - `SafLocalMusicDataSource`：实现 `DocumentsContract` 递归扫描 + `MediaMetadataRetriever` 读元数据，按标题排序、`distinctBy` 去重；子目录歌曲的 `folder` 记录为相对路径（`根目录/子目录/...`）。
 - `FolderPermissionManager`：封装 `takePersistableUriPermission`（只申请读权限）与文件夹显示名解析。
 - `AudioFileFilter`：封装 MIME / 扩展名判定与 `< 30s` 短音频过滤，配套 `AudioFileFilterTest`。
+- `MusicDownloadRepository`：下载网络歌曲到应用私有目录 `Music/我的下载`，写入同名 `.json` 侧车元数据；`DownloadedMusicDataSource` 把目录还原成 `LocalSong`（`folder = "我的下载"`），再由 `CompositeLocalMusicDataSource` 与 SAF 结果合并。
 - `FakeLocalMusicDataSource`：W1 时期的演示实现，现已不在 `AppContainer` 中挂载，仅留作接口示例。
 
 ### 4.2 网络数据源
@@ -138,8 +147,8 @@ interface Playable {
 已落地：
 
 - `RemoteMusicDataSource`：网络契约，`fetchPage(page, size)` 分页拉取；`searchSongs(keyword, page, size)` 按关键词模糊搜索，只返回 `RemoteSong`。
-- `JamendoApi`：Retrofit 声明式接口，`@GET("v3.0/tracks/")` + `@Query`（`client_id / offset / limit / audioformat / imagesize / type / fuzzysearch`），URL 编码由框架完成。
-- `JamendoRemoteMusicDataSource`：Retrofit 实现，OkHttp 10s 连接/读取超时；`HttpException` / `JsonSyntaxException` 统一翻译为 `IOException`，`client_id` 缺失时抛 `IllegalStateException`；构造函数保持无参，`AppContainer` 与上层零改动。
+- `JamendoApi`：Retrofit 声明式接口，`@GET("v3.0/tracks/")` + `@Query`（`client_id / offset / limit / audioformat / imagesize / type / search`），URL 编码由框架完成。
+- `JamendoRemoteMusicDataSource`：Retrofit 实现，OkHttp 10s 连接/读取超时；`HttpException` / `JsonSyntaxException` 统一翻译为 `IOException`，`client_id` 缺失时抛 `IllegalStateException`；构造函数保持无参，`AppContainer` 与上层零改动。搜索使用 Jamendo 的 `search` 参数（没有 `fuzzysearch`，传错会退化成默认热门列表）。
 - `JamendoTrackDto` / `JamendoResponse`：Gson 反序列化，字段全可空，空标题/艺术家/专辑给中文兜底；配套 `JamendoTrackDtoTest`（仪器测试，离线 JSON）。
 - 自建服务、`ServerConfig`、手写 DTO 解析均已弃用；若后续更换曲库，只需新增一个 `RemoteMusicDataSource` 实现。
 
@@ -190,8 +199,8 @@ combine(
 
 ## 7. 数据库迁移
 
-- 当前已合入版本：`2`。
-- Room schema 已导出到 `app/schemas/.../1.json` 与 `2.json`。
+- 当前已合入版本：`5`。
+- Room schema 已导出到 `app/schemas/.../1.json` 至 `5.json`。
 
 从 v1 到 v2 的变化（已通过 `EchoMusicMigrations.MIGRATION_1_2` 实现）：
 
@@ -199,6 +208,21 @@ combine(
 2. `playlist_song`、`favorite`、`play_history` 的 `songId: Long` 改为 `mediaId: String`，并新增 `source: String`。
 3. 旧数据按 `local:<songId>`、`source = 'LOCAL'` 迁移，不丢歌单 / 收藏 / 历史。
 4. 调整索引和联合主键（`playlist_song` 使用 `(playlistId, mediaId)`）。
+
+从 v2 到 v3 的变化（`EchoMusicMigrations.MIGRATION_2_3`）：
+
+1. 重建 `favorite` 表，新增 `title`、`artist`、`album`、`durationMs`、`mediaUri`、`albumArtUri`、`folder` 列。
+2. 旧收藏行保留 `mediaId + source + createdAt`，元数据列留空，由收藏页用缓存回填；之后新写的收藏直接带完整元数据。
+
+从 v3 到 v4 的变化（`EchoMusicMigrations.MIGRATION_3_4`）：
+
+1. 曾新增 `liked_song` 表，用于把红心「喜欢」与黄星「收藏」拆开。
+2. 该设计随后按需求回退，v4 仅作为迁移历史保留在 `MIGRATION_3_4` 中。
+
+从 v4 到 v5 的变化（`EchoMusicMigrations.MIGRATION_4_5`）：
+
+1. 删除 `liked_song` 表，应用回到「只保留收藏」的单一体系。
+2. 收藏统一用黄星表示；`favorite` 表及其元数据完全保留，旧收藏不受影响。
 
 迁移通过显式 SQL 完成，不使用 `fallbackToDestructiveMigration`；后续表结构变化继续递增版本并提交 schema。
 
@@ -213,6 +237,8 @@ combine(
 5. `MusicRepository` 聚合（双缓存、`Mutex` 防重入、分页、`searchLocal`）与单元测试。
 6. 歌单 / 收藏 / 播放历史 Repository + Room 迁移（v1 → v2）。
 7. 第二批（2026-12-03）：网络搜索 `searchRemote` / `searchSongs`；文件夹分组 `observeFolderGroups` 与 `folder` 相对路径；收藏 `toggleFavorite` 单事务原子翻转。
+8. 第三批（2026-12-03）：收藏元数据持久化（Room v3）；网络歌曲下载到 `Music/我的下载` 并通过 `CompositeLocalMusicDataSource` 并入本地曲库。
+9. 第四批（2026-12-03）：曾用 `liked_song`（Room v4）把喜欢与收藏拆开，随后按需求在 v5 回退为只保留收藏。
 
 剩余（按优先级）：
 
@@ -220,4 +246,3 @@ combine(
 2. 扫描进度：改为 Flow 分段 emit 并上报进度，支撑“1000 首不掉帧、可显示进度”的验收项。
 3. 失效降级：授权文件夹被删、文档 URI 失效时捕获 `SecurityException` / 空 Cursor 并标记。
 4. 专辑 / 艺术家聚合：按 album、artist 分组（folder 分组已完成），供 C 的专辑、艺术家视图消费（界面归 C）。
-5. 收藏界面入口：数据接口 `observeIsFavorite`、`toggleFavorite`、`observeFavoriteMediaIds` 已就绪，等待 C 接入。

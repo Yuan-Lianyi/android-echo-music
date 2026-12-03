@@ -22,4 +22,7 @@
     <color name="echo_on_tertiary">#FFFFFF</color>
     <color name="echo_tertiary_container">#C2E8FB</color>
     <color name="echo_on_tertiary_container">#001F2B</color>
+
+    <!-- 收藏黄星：与主题色区分开，深色模式在 values-night 覆盖 -->
+    <color name="collect_yellow">#F9A825</color>
 </resources>

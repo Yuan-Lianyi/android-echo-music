@@ -20,7 +20,8 @@ import com.example.android_echo_music.data.db.entity.ScanFolderEntity
  * 这里只保存用户产生的数据（授权文件夹、歌单、歌单关联、收藏、播放历史）；
  * 歌曲元数据和音频文件本身不入库，本地实时扫描、网络实时请求。
  *
- * v2 起歌曲统一用 `mediaId + source` 标识，见 [EchoMusicMigrations]。
+ * v2 起歌曲统一用 `mediaId + source` 标识；v3 给 `favorite` 表补歌曲元数据；
+ * v4 曾短暂加入 `liked_song`，v5 按需求回退为只保留「收藏」，迁移中删除该表。
  */
 @Database(
     entities = [
@@ -30,7 +31,7 @@ import com.example.android_echo_music.data.db.entity.ScanFolderEntity
         FavoriteEntity::class,
         PlayHistoryEntity::class
     ],
-    version = 2,
+    version = 5,
     exportSchema = true
 )
 abstract class EchoMusicDatabase : RoomDatabase() {
@@ -56,7 +57,12 @@ abstract class EchoMusicDatabase : RoomDatabase() {
                     EchoMusicDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(EchoMusicMigrations.MIGRATION_1_2)
+                    .addMigrations(
+                        EchoMusicMigrations.MIGRATION_1_2,
+                        EchoMusicMigrations.MIGRATION_2_3,
+                        EchoMusicMigrations.MIGRATION_3_4,
+                        EchoMusicMigrations.MIGRATION_4_5
+                    )
                     .build()
                     .also { database ->
                         instance = database

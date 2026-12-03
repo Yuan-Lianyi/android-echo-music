@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 收藏黄星：已收藏用固定黄色，未收藏用次要前景色 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:color="@color/collect_yellow"
+        android:state_selected="true" />
+    <item android:color="?attr/colorOnSurfaceVariant" />
+</selector>

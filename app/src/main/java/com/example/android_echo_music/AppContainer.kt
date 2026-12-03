@@ -3,6 +3,9 @@ package com.example.android_echo_music
 import android.content.Context
 import com.example.android_echo_music.common.AppPreferences
 import com.example.android_echo_music.data.db.EchoMusicDatabase
+import com.example.android_echo_music.data.download.MusicDownloadRepository
+import com.example.android_echo_music.data.local.CompositeLocalMusicDataSource
+import com.example.android_echo_music.data.local.DownloadedMusicDataSource
 import com.example.android_echo_music.data.local.FolderPermissionManager
 import com.example.android_echo_music.data.local.SafLocalMusicDataSource
 import com.example.android_echo_music.data.remote.JamendoRemoteMusicDataSource
@@ -14,6 +17,10 @@ import com.example.android_echo_music.data.repository.ScanFolderRepository
 import com.example.android_echo_music.data.repository.ScanFolderRepositoryImpl
 import com.example.android_echo_music.playback.PlayerController
 import com.example.android_echo_music.playback.createPlayerController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * 手写依赖容器（不引入 Hilt）。
@@ -26,6 +33,9 @@ import com.example.android_echo_music.playback.createPlayerController
 class AppContainer(context: Context) {
 
     private val appContext = context.applicationContext
+
+    /** 下载等长任务使用应用级作用域，离开页面不会被取消。 */
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val database: EchoMusicDatabase by lazy {
         EchoMusicDatabase.getInstance(appContext)
@@ -42,11 +52,23 @@ class AppContainer(context: Context) {
         FolderPermissionManager(appContext)
     }
 
+    /** 网络歌曲下载：完成后刷新本地曲库，让「我的下载」文件夹立即出现。 */
+    val downloadRepository: MusicDownloadRepository by lazy {
+        MusicDownloadRepository(appContext, appScope) {
+            appScope.launch { musicRepository.refreshLocalSongs() }
+        }
+    }
+
     val musicRepository: MusicRepository by lazy {
         MusicRepositoryImpl(
-            localDataSource = SafLocalMusicDataSource(
-                context = appContext,
-                scanFolderRepository = scanFolderRepository
+            localDataSource = CompositeLocalMusicDataSource(
+                sources = listOf(
+                    SafLocalMusicDataSource(
+                        context = appContext,
+                        scanFolderRepository = scanFolderRepository
+                    ),
+                    DownloadedMusicDataSource(downloadRepository)
+                )
             ),
             remoteDataSource = JamendoRemoteMusicDataSource()
         )

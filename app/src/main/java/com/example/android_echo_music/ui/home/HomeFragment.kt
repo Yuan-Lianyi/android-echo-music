@@ -23,6 +23,8 @@ import com.example.android_echo_music.ui.common.appContainer
 import com.example.android_echo_music.ui.common.ensureNotificationPermission
 import com.example.android_echo_music.ui.library.SongAdapter
 import com.example.android_echo_music.ui.playlist.AddToPlaylistSheet
+import com.example.android_echo_music.ui.search.SearchFragment
+import com.example.android_echo_music.ui.search.SearchScope
 import kotlinx.coroutines.launch
 
 /**
@@ -45,7 +47,12 @@ class HomeFragment : Fragment() {
 
     private val viewModel: HomeViewModel by viewModels {
         viewModelFactory {
-            initializer { HomeViewModel(appContainer.musicRepository) }
+            initializer {
+                HomeViewModel(
+                    repository = appContainer.musicRepository,
+                    playlistRepository = appContainer.playlistRepository
+                )
+            }
         }
     }
 
@@ -61,7 +68,8 @@ class HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         adapter = SongAdapter(
             onSongClick = ::playSong,
-            onSongLongClick = ::showAddToPlaylistSheet
+            onSongLongClick = ::showAddToPlaylistSheet,
+            onCollectClick = viewModel::toggleCollect
         )
         binding.homeSongList.layoutManager = LinearLayoutManager(requireContext())
         binding.homeSongList.adapter = adapter
@@ -77,6 +85,7 @@ class HomeFragment : Fragment() {
         })
 
         binding.homeRefreshButton.setOnClickListener { viewModel.refresh() }
+        binding.searchEntry.setHint(getString(R.string.search_entry_hint_remote))
         binding.searchEntry.setOnClickListener { openSearch() }
         binding.homeError.setAction(getString(R.string.action_retry)) { viewModel.refresh() }
         binding.homeFooter.setOnClickListener {
@@ -87,7 +96,12 @@ class HomeFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.state.collect(::render)
+                launch {
+                    viewModel.state.collect(::render)
+                }
+                launch {
+                    viewModel.collectedIds.collect { adapter.setCollectedIds(it) }
+                }
             }
         }
     }
@@ -126,11 +140,16 @@ class HomeFragment : Fragment() {
     private fun shouldShowFooter(content: HomeUiState.Content): Boolean =
         content.isLoadingMore || content.loadMoreFailed || !content.hasMore
 
-    /** 顶部搜索条是搜索页的唯一入口，重复点击时不重复压栈。 */
+    /** 首页搜索条只搜网络曲库；重复点击时不重复压栈。 */
     private fun openSearch() {
         val controller = findNavController()
         if (controller.currentDestination?.id != R.id.searchFragment) {
-            controller.navigate(R.id.searchFragment)
+            controller.navigate(
+                R.id.searchFragment,
+                Bundle().apply {
+                    putString(SearchFragment.ARG_SOURCE, SearchScope.REMOTE.name)
+                }
+            )
         }
     }
 

@@ -27,25 +27,37 @@
     <!-- 本地音乐 / 歌曲列表 -->
     <string name="library_title">本地音乐</string>
     <string name="library_refresh">刷新</string>
-    <string name="library_song_count">%1$d 首本地歌曲</string>
+    <string name="library_folder_summary">%1$d 个文件夹 · %2$d 首歌曲</string>
+    <string name="folder_song_count">%1$d 首歌曲</string>
+    <string name="folder_empty_title">这个文件夹还没有歌曲</string>
+    <string name="folder_empty_subtitle">重新扫描或换一个文件夹试试</string>
     <string name="action_choose_folder">选择音乐文件夹</string>
     <string name="empty_library_title">还没有本地歌曲</string>
     <string name="empty_library_subtitle">选择音乐文件夹后即可扫描曲库</string>
     <string name="song_artist_album">%1$s · %2$s</string>
     <string name="cover_description">歌曲封面</string>
 
-    <!-- 搜索 -->
+    <!-- 搜索：首页搜索条只搜网络曲库，本地音乐页搜索条只搜本地歌曲 -->
     <string name="search_entry_hint">搜索本地音乐</string>
+    <string name="search_entry_hint_local">搜索本地音乐</string>
+    <string name="search_entry_hint_remote">搜索网络歌曲</string>
     <string name="search_hint">搜索本地歌名、艺术家或专辑</string>
+    <string name="search_hint_local">搜索本地歌名、艺术家或专辑</string>
+    <string name="search_hint_remote">搜索网络歌名、艺术家或专辑</string>
     <string name="search_idle_title">搜索本地音乐</string>
+    <string name="search_idle_title_local">搜索本地音乐</string>
+    <string name="search_idle_title_remote">搜索网络音乐</string>
     <string name="search_idle_subtitle">输入歌名、艺术家或专辑</string>
+    <string name="search_idle_subtitle_local">输入歌名、艺术家或专辑</string>
+    <string name="search_idle_subtitle_remote">从网络曲库中查找歌曲</string>
     <string name="search_empty">没有找到「%1$s」</string>
     <string name="search_empty_subtitle">换个关键词试试</string>
+    <string name="search_loading">正在搜索网络歌曲…</string>
+    <string name="search_error_title">网络搜索失败</string>
+    <string name="search_error_subtitle">请检查网络连接后重试</string>
 
     <!-- 歌单 -->
     <string name="playlist_my">我的歌单</string>
-    <string name="playlist_empty_title">还没有歌单</string>
-    <string name="playlist_empty_subtitle">点击右下角按钮创建第一个歌单\n在歌曲上长按即可加入歌单</string>
     <string name="playlist_song_count">%1$d 首歌曲</string>
     <string name="playlist_song_count_short">%1$d 首</string>
     <string name="playlist_create">新建歌单</string>
@@ -65,6 +77,22 @@
     <string name="playlist_song_removed">已从歌单移除</string>
     <string name="playlist_deleted">歌单已删除</string>
     <string name="playlist_options">歌单操作</string>
+
+    <!-- 收藏（黄星） -->
+    <string name="favorites_title">我的收藏</string>
+    <string name="favorites_empty_title">还没有收藏的歌曲</string>
+    <string name="favorites_empty_subtitle">在播放页点击黄星即可收藏</string>
+    <string name="favorites_song_count">%1$d 首收藏</string>
+    <string name="action_unfavorite">取消收藏</string>
+    <string name="action_collect">收藏</string>
+    <string name="action_collected">已收藏</string>
+    <string name="action_download">下载</string>
+    <string name="action_downloading">正在下载</string>
+    <string name="action_downloaded">已下载</string>
+    <string name="action_download_retry">下载失败，点击重试</string>
+    <string name="favorites_play_all">播放全部</string>
+    <string name="favorite_added">已收藏到「我的收藏」</string>
+    <string name="favorite_removed">已取消收藏</string>
 
     <!-- 通用操作 -->
     <string name="action_confirm">确定</string>

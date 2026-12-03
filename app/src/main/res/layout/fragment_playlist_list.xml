@@ -19,6 +19,63 @@
             android:text="@string/playlist_my"
             android:textAppearance="@style/TextAppearance.EchoMusic.PageTitle" />
 
+        <!-- 我的收藏：收藏功能的固定入口，歌单与收藏共用同一套播放链路 -->
+        <LinearLayout
+            android:id="@+id/favoritesEntry"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_medium"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/list_item_min_height"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/spacing_medium"
+            android:paddingTop="@dimen/spacing_small"
+            android:paddingEnd="@dimen/spacing_medium"
+            android:paddingBottom="@dimen/spacing_small">
+
+            <ImageView
+                android:layout_width="@dimen/icon_medium"
+                android:layout_height="@dimen/icon_medium"
+                android:background="@drawable/bg_playlist_icon"
+                android:contentDescription="@string/favorites_title"
+                android:padding="@dimen/cover_note_padding"
+                android:src="@drawable/ic_star"
+                app:tint="@color/collect_yellow" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_medium"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/favorites_title"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                <TextView
+                    android:id="@+id/favoritesEntryCount"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_xsmall"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    tools:text="6 首收藏" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="@dimen/icon_small"
+                android:layout_height="@dimen/icon_small"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_chevron_right"
+                app:tint="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
+
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -31,17 +88,6 @@
                 android:clipToPadding="false"
                 android:paddingTop="@dimen/spacing_small"
                 android:paddingBottom="@dimen/list_bottom_inset" />
-
-            <com.example.android_echo_music.ui.common.EmptyStateView
-                android:id="@+id/playlistEmpty"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:visibility="gone"
-                app:emptyIcon="@drawable/ic_queue_music"
-                app:emptySubtitle="@string/playlist_empty_subtitle"
-                app:emptyTitle="@string/playlist_empty_title"
-                tools:visibility="visible" />
         </FrameLayout>
     </LinearLayout>
 

@@ -52,13 +52,19 @@ com.example.android_echo_music/
 │   │   ├── LocalSong.kt          ★ ✔ 本地歌曲模型（local: 前缀）
 │   │   ├── RemoteSong.kt         ★ ✔ 网络歌曲模型（remote: 前缀）
 │   │   ├── Playlist.kt           ★ 歌单模型
+│   │   ├── Favorite.kt           ✔ 收藏歌曲（含元数据，v3）
 │   │   └── PlayHistory.kt        ★ 播放历史模型（mediaId + source）
 │   ├── local/                    # 本地歌曲数据源
 │   │   ├── LocalMusicDataSource.kt    ✔ 本地扫描契约
+│   │   ├── CompositeLocalMusicDataSource.kt ✔ 合并 SAF + 下载目录
+│   │   ├── DownloadedMusicDataSource.kt ✔ 下载目录 → LocalSong
 │   │   ├── FakeLocalMusicDataSource.kt ✔ 演示数据（保留作兜底）
 │   │   ├── FolderPermissionManager.kt  ✔ SAF 授权持久化与显示名解析
 │   │   ├── SafLocalMusicDataSource.kt  ✔ DocumentsContract 递归扫描
 │   │   └── AudioFileFilter.kt          ✔ 音频 MIME、扩展名、时长过滤（可单测）
+│   ├── download/                 # 网络歌曲下载
+│   │   ├── DownloadRepository.kt      ✔ 下载契约 + 下载状态
+│   │   └── MusicDownloadRepository.kt ✔ 文件下载、进度、下载目录扫描
 │   ├── remote/                   # 网络曲库
 │   │   ├── RemoteMusicDataSource.kt   ✔ 网络分页契约
 │   │   ├── JamendoRemoteMusicDataSource.kt ✔ Jamendo 分页拉取
@@ -69,7 +75,7 @@ com.example.android_echo_music/
 │   │   │   ├── ScanFolderEntity.kt     ✔ 授权文件夹
 │   │   │   ├── PlaylistEntity.kt       ✔ 歌单
 │   │   │   ├── PlaylistSongEntity.kt   ✔ 歌单关联（v2：mediaId + source）
-│   │   │   ├── FavoriteEntity.kt       ✔ 收藏（v2：mediaId + source）
+│   │   │   ├── FavoriteEntity.kt       ✔ 收藏（v3：mediaId + source + 元数据）
 │   │   │   └── PlayHistoryEntity.kt    ✔ 历史（v2：mediaId + source）
 │   │   └── dao/
 │   │       ├── ScanFolderDao.kt        ✔ 授权文件夹 DAO
@@ -101,19 +107,25 @@ com.example.android_echo_music/
 │   │   ├── HomeFragment.kt       首页：网络推荐曲库（加载/空/错误/重试）
 │   │   └── HomeViewModel.kt      网络歌曲 StateFlow 与刷新
 │   ├── library/
-│   │   ├── SongListFragment.kt   本地音乐：授权文件夹扫描结果
-│   │   ├── SongListViewModel.kt  本地歌曲 StateFlow、扫描
-│   │   ├── SongAdapter.kt        列表适配器（Playable）
+│   │   ├── SongListFragment.kt   本地音乐：按扫描文件夹分组展示
+│   │   ├── SongListViewModel.kt  文件夹分组 StateFlow、扫描、授权
+│   │   ├── FolderAdapter.kt      文件夹卡片适配器（W5）
+│   │   ├── FolderSongsFragment.kt 文件夹内歌曲列表（W5）
+│   │   ├── FolderSongsViewModel.kt 按文件夹过滤本地歌曲（W5）
+│   │   ├── LocalFolder.kt        文件夹分组 UI 模型（W5）
+│   │   ├── SongAdapter.kt        列表适配器（Playable + 收藏红心）
 │   │   ├── AlbumFragment.kt      [P2] 专辑聚合
-│   │   ├── ArtistFragment.kt     [P2] 艺术家聚合
-│   │   └── FolderFragment.kt     [P2] 文件夹浏览
+│   │   └── ArtistFragment.kt     [P2] 艺术家聚合
 │   ├── player/
-│   │   ├── PlayerFragment.kt     播放页：本地/网络歌曲统一展示
-│   │   ├── PlayerViewModel.kt    订阅 PlayerController.state
+│   │   ├── PlayerFragment.kt     播放页：本地/网络歌曲统一展示、收藏红心（W5）
+│   │   ├── PlayerViewModel.kt    订阅 PlayerController.state + 收藏状态
 │   │   └── lyrics/
 │   │       ├── LrcParser.kt
 │   │       ├── LyricLine.kt
 │   │       └── LyricView.kt
+│   ├── favorites/
+│   │   ├── FavoritesFragment.kt  我喜欢的音乐：收藏列表 / 取消收藏（W5）
+│   │   └── FavoritesViewModel.kt 收藏 mediaId 与歌曲缓存合并
 │   ├── queue/
 │   │   └── QueueFragment.kt      播放队列 [A]
 │   ├── playlist/
@@ -123,8 +135,8 @@ com.example.android_echo_music/
 │   │   ├── PlaylistViewModel.kt
 │   │   └── AddToPlaylistSheet.kt
 │   ├── search/
-│   │   ├── SearchFragment.kt     本地搜索先落地，后续合并网络搜索
-│   │   └── SearchViewModel.kt
+│   │   ├── SearchFragment.kt     按来源搜索：首页搜网络、本地页搜本地（W5）
+│   │   └── SearchViewModel.kt    防抖 + 本地过滤 / 网络 search + 失败重试
 │   ├── settings/
 │   │   ├── SettingsFragment.kt   主题、动态取色、默认播放模式、版本号
 │   │   └── SettingsViewModel.kt  偏好持久化（文件夹管理列表待补）
