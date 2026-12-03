@@ -104,6 +104,12 @@ dependencies {
     // 封面加载与缓存
     implementation(libs.coil)
 
+    // 网络请求与 JSON 解析（对齐课程实验 8 技术栈：Retrofit + Gson）
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp)
+    implementation(libs.gson)
+
     // 本地结构化数据：授权文件夹、歌单、收藏、播放历史（音频文件不入库）
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
