@@ -40,7 +40,7 @@
 | 播放 | Media3（ExoPlayer + MediaSessionService） | 官方推荐，后台播放与通知栏控制开箱即用 |
 | 数据 | Room + Repository | 授权文件夹、歌单、收藏、播放历史持久化 |
 | 本地文件 | SAF（Storage Access Framework） | 用户选择文件夹，持久化只读 tree URI，不默认全量扫描 |
-| 网络 | Retrofit + OkHttp | 请求自建 Java 服务，DTO 映射为 `RemoteSong` |
+| 网络 | `HttpURLConnection` + Jamendo 公开 API（实际实现；未引入 Retrofit/OkHttp） | 分页请求 `api.jamendo.com/v3.0/tracks`，`JamendoTrackDto` 手写解析后映射为 `RemoteSong`；`JAMENDO_CLIENT_ID` 放 `local.properties`，经 `BuildConfig` 注入 |
 | 异步 | Kotlin Coroutines + Flow | 扫描、网络请求、播放状态统一用 Flow 暴露 |
 | 图片 | Coil | 专辑封面加载与缓存 |
 | 导航 | Navigation Component | 单 Activity + 多 Fragment |
@@ -59,30 +59,35 @@
 
 | 编号 | 功能 | 优先级 | 说明 | 负责人 |
 |---|---|---|---|---|
-| F01 | 本地音乐文件夹扫描 | P0 | 用户通过 SAF 选择文件夹后递归扫描音频，过滤时长 < 30s 的提示音；不自动全量扫描设备 | B |
-| F02 | 媒体库列表 | P0 | 本地歌曲列表（标题/艺术家/时长/封面），按标题或扫描时间排序 | B |
-| F03 | 文件夹授权与引导 | P0 | 使用 `ACTION_OPEN_DOCUMENT_TREE` 选择目录并持久化只读授权；未选择文件夹时展示引导页 | B |
+| F01 | 本地音乐文件夹扫描 | P0 | 用户通过 SAF 选择文件夹后递归扫描音频，过滤时长 < 30s 的提示音；不自动全量扫描设备 | B（数据） |
+| F02 | 媒体库列表 | P0 | 本地歌曲列表（标题/艺术家/时长/封面），按标题或扫描时间排序 | B（数据）/ C（列表） |
+| F03 | 文件夹授权与引导 | P0 | 使用 `ACTION_OPEN_DOCUMENT_TREE` 选择目录并持久化只读授权；未选择文件夹时展示引导页 | B（数据）/ C（引导页） |
 | F04 | 基础播放控制 | P0 | 播放/暂停、上一首/下一首、进度条拖动、当前播放高亮 | A |
 | F05 | 后台播放 | P0 | MediaSessionService 前台服务，切后台/锁屏不中断 | A |
 | F06 | 通知栏控制 | P0 | 通知显示歌曲信息与封面，支持播放/暂停/切歌；Android 13+ 申请 `POST_NOTIFICATIONS` | A |
 | F07 | 播放模式 | P0 | 顺序播放、单曲循环、随机播放 | A |
 | F08 | 播放页 | P1 | 大封面/旋转唱片、歌名歌手、进度、控制按钮、播放模式切换 | C |
 | F09 | 播放队列 | P1 | 查看当前队列、下一首播放、从队列移除 | A |
-| F10 | 歌单管理 | P1 | 创建/重命名/删除歌单，添加/移除歌曲，歌单详情页 | B |
-| F11 | 收藏 | P1 | 歌曲红心收藏，收藏列表页 | B |
-| F12 | 搜索 | P1 | 按歌曲名/艺术家/专辑/歌单模糊搜索；本地搜索先落地，后续合并网络搜索 | B |
-| F13 | 最近播放 | P1 | 记录播放历史，按时间倒序展示；通过 `mediaId + source` 区分本地与远程歌曲 | B |
+| F10 | 歌单管理 | P1 | 创建/重命名/删除歌单，添加/移除歌曲，歌单详情页 | B（数据）/ C（界面） |
+| F11 | 收藏 | P1 | 歌曲红心收藏，收藏列表页 | B（数据）/ C（界面，尚未落地） |
+| F12 | 搜索 | P1 | 按歌曲名/艺术家/专辑/歌单模糊搜索；界面在 `ui/search`，数据侧由 `searchLocal` 支撑 | C（界面）/ B（数据接口） |
+| F13 | 最近播放 | P1 | 记录播放历史，按时间倒序展示；通过 `mediaId + source` 区分本地与远程歌曲 | B（数据）/ C（列表） |
 | F14 | 歌词显示 | P1 | 解析同名 `.lrc` 文件，播放页滚动高亮；无歌词时展示占位 | C |
 | F15 | 深色模式 / 主题 | P1 | 跟随系统 + 手动切换，Material 3 动态取色（Android 12+） | C |
 | F16 | 空状态与错误处理 | P1 | 无音乐、权限拒绝、文件失效（被删除）等场景的友好提示 | C |
-| F17 | 专辑 / 艺术家视图 | P2 | 按专辑、艺术家聚合展示，点击进入详情 | B |
-| F18 | 文件夹视图 | P2 | 按目录浏览，适合整理过的本地曲库 | B |
+| F17 | 专辑 / 艺术家视图 | P2 | 按专辑、艺术家聚合展示，点击进入详情 | B（聚合）/ C（视图） |
+| F18 | 文件夹视图 | P2 | 按目录浏览，适合整理过的本地曲库 | B（聚合）/ C（视图） |
 | F19 | 睡眠定时器 | P2 | 定时停止播放（15/30/60 分钟） | A |
 | F20 | 桌面小组件 | P2 | 4x1 小组件显示当前歌曲并控制播放 | C |
 | F21 | 均衡器 | P2 | 基于 `AudioEffect` 的 5 段均衡器 | A |
 | F22 | 设置页 | P1 | 主题、默认播放模式、已授权文件夹管理、关于/版本信息 | C |
-| F23 | 网络推荐曲库 | P0 | 首页通过自建 Java 服务分页加载网络歌曲，展示标题、艺术家、封面和音频地址 | B |
-| F24 | 网络歌曲播放 | P0 | ExoPlayer 直接播放服务端音频 URL，支持加载/缓冲状态和失败提示 | A/B |
+| F23 | 网络推荐曲库 | P0 | 首页通过 Jamendo 公开 API 分页加载网络歌曲，展示标题、艺术家、封面和音频地址 | B（数据）/ C（首页） |
+| F24 | 网络歌曲播放 | P0 | ExoPlayer 直接播放服务端音频 URL，支持加载/缓冲状态和失败提示 | A（播放）/ B（提供可播放 URL） |
+
+> **负责人列的读法（2026-12 更新）**：三人按目录分层工作，互不改对方文件。
+> `data/**` 由 B 负责（数据、契约、Room、SAF、网络源），`ui/**` 与 `res/**` 由 C 负责（页面、入口、交互），`playback/**` 由 A 负责。
+> 因此上表中标「B（数据）」的功能，B 只交付可被直接调用的接口，**界面入口由 C 落地**；功能存在与否，以 `ui/` 中是否有对应页面为准。
+> 判定依据与包归属见 §5.2；当前各功能的实际落地状态见 [`DATA_LAYER.md`](DATA_LAYER.md)。
 
 ### 3.2 核心用户流程
 
@@ -144,7 +149,7 @@ Playback: MediaController ←→ MediaSessionService（ExoPlayer）
 com.example.android_echo_music
 ├── data/                 # 【B】数据层
 │   ├── local/            #   SAF 文件夹选择、DocumentsContract 扫描、元数据读取
-│   ├── remote/           #   Retrofit/OkHttp、DTO、RemoteMusicDataSource
+│   ├── remote/           #   HttpURLConnection、JamendoTrackDto、RemoteMusicDataSource
 │   ├── db/               #   Room Entity / Dao / Database
 │   ├── model/            #   Playable、LocalSong、RemoteSong、Playlist、PlayHistory
 │   └── repository/       #   MusicRepository、PlaylistRepository

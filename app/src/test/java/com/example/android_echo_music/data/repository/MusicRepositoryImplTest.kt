@@ -16,13 +16,18 @@ import org.junit.Test
  */
 class MusicRepositoryImplTest {
 
-    private fun localSong(id: Int, title: String = "local-$id") = LocalSong(
+    private fun localSong(
+        id: Int,
+        title: String = "local-$id",
+        folder: String = "Music"
+    ) = LocalSong(
         mediaId = LocalSong.mediaIdOf("doc-$id"),
         title = title,
         artist = "本地歌手",
         album = "本地专辑",
         durationMs = 60_000L,
-        mediaUri = "content://demo/doc-$id"
+        mediaUri = "content://demo/doc-$id",
+        folder = folder
     )
 
     private fun remoteSong(id: Int, title: String = "remote-$id") = RemoteSong(
@@ -41,10 +46,17 @@ class MusicRepositoryImplTest {
     }
 
     private class StubRemoteSource(
-        private val pages: Map<Int, List<RemoteSong>>
+        private val pages: Map<Int, List<RemoteSong>>,
+        private val searchResults: List<RemoteSong> = emptyList()
     ) : RemoteMusicDataSource {
         override suspend fun fetchPage(page: Int, size: Int): List<RemoteSong> =
             pages[page].orEmpty()
+
+        override suspend fun searchSongs(
+            keyword: String,
+            page: Int,
+            size: Int
+        ): List<RemoteSong> = if (keyword.isBlank()) emptyList() else searchResults
     }
 
     @Test
@@ -123,5 +135,43 @@ class MusicRepositoryImplTest {
         assertEquals(1, results.size)
         assertEquals(LocalSong.mediaIdOf("doc-1"), results.single().mediaId)
         assertTrue(repository.searchLocal("  ").first().isEmpty())
+    }
+
+    @Test
+    fun `searchRemote returns remote matches and blank keyword is empty`() = runBlocking {
+        val match = remoteSong(9, title = "夜行信号")
+        val repository = MusicRepositoryImpl(
+            localDataSource = StubLocalSource(emptyList()),
+            remoteDataSource = StubRemoteSource(
+                pages = emptyMap(),
+                searchResults = listOf(match)
+            )
+        )
+
+        val results = repository.searchRemote("夜行").first()
+
+        assertEquals(listOf(match), results)
+        assertTrue(repository.searchRemote("  ").first().isEmpty())
+    }
+
+    @Test
+    fun `observeFolderGroups groups local songs by folder in sorted order`() = runBlocking {
+        val repository = MusicRepositoryImpl(
+            localDataSource = StubLocalSource(
+                listOf(
+                    localSong(1, folder = "Music/Rock"),
+                    localSong(2, folder = "Music/Pop"),
+                    localSong(3, folder = "Music/Rock")
+                )
+            ),
+            remoteDataSource = StubRemoteSource(emptyMap())
+        )
+        repository.refreshLocalSongs()
+
+        val groups = repository.observeFolderGroups().first()
+
+        assertEquals(listOf("Music/Pop", "Music/Rock"), groups.keys.toList())
+        assertEquals(2, groups.getValue("Music/Rock").size)
+        assertEquals(1, groups.getValue("Music/Pop").size)
     }
 }
