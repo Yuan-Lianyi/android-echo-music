@@ -23,8 +23,9 @@
 ### 1.2 网络歌曲
 
 - 来源：Jamendo 公开 API（`https://api.jamendo.com/v3.0/tracks/`），取代原规划的“自建 Spring Boot 服务”。
-- Android 侧用系统内置 `HttpURLConnection` 请求，不引入 Retrofit/OkHttp，减少课程项目的依赖与构建成本。
-- 响应由 `JamendoTrackDto` 手写 `JSONObject` 解析（校验 `headers.code`），映射为 `RemoteSong`。
+- 请求栈：**Retrofit 2.12 + Gson（converter-gson）**，OkHttp 负责连接池与 10s 超时；对外仍是 `RemoteMusicDataSource` 接口，内部由声明式 `JamendoApi` 发起请求，不再手写 `URLEncoder` 与 `HttpURLConnection`。
+- 响应由 `JamendoResponse` / `JamendoTrackDto` 通过 Gson 反序列化（`@SerializedName` 映射字段，`@Keep` 保证 R8 后仍可反射），`tracksOrThrow()` 校验 `headers.code == 0` 后映射为 `RemoteSong`。
+- 2026-12-03 变更说明：此前为“零依赖”曾用 `HttpURLConnection` + 手写 `JSONObject`；为对齐课程实验 8 的技术栈（Retrofit/Volley + Gson），在不改接口签名的前提下替换了实现。`listFrom(json)` 保留为离线解析入口，DTO 仪器测试未改动。
 - `JAMENDO_CLIENT_ID` 放 `local.properties`，经 `BuildConfig` 注入，不入库。
 - 分页协议：`offset = page * size`、`limit = size`，默认每页 20 首（`MusicRepository.DEFAULT_PAGE_SIZE`）。
 - 播放时使用接口返回的音频 URL（`audio`），由 ExoPlayer 流式播放。
@@ -137,9 +138,10 @@ interface Playable {
 已落地：
 
 - `RemoteMusicDataSource`：网络契约，`fetchPage(page, size)` 分页拉取；`searchSongs(keyword, page, size)` 按关键词模糊搜索，只返回 `RemoteSong`。
-- `JamendoRemoteMusicDataSource`：`HttpURLConnection` 实现，10s 超时，非 2xx 抛 `IOException`，`client_id` 缺失时抛 `IllegalStateException`；搜索请求追加 `fuzzysearch` 参数。
-- `JamendoTrackDto`：手写 `JSONObject` 解析，配套 `JamendoTrackDtoTest`。
-- 原计划的 Retrofit/OkHttp、`RemoteMusicApi`、`ServerConfig`、自建服务均未采用，若后续切换只需新增一个 `RemoteMusicDataSource` 实现。
+- `JamendoApi`：Retrofit 声明式接口，`@GET("v3.0/tracks/")` + `@Query`（`client_id / offset / limit / audioformat / imagesize / type / fuzzysearch`），URL 编码由框架完成。
+- `JamendoRemoteMusicDataSource`：Retrofit 实现，OkHttp 10s 连接/读取超时；`HttpException` / `JsonSyntaxException` 统一翻译为 `IOException`，`client_id` 缺失时抛 `IllegalStateException`；构造函数保持无参，`AppContainer` 与上层零改动。
+- `JamendoTrackDto` / `JamendoResponse`：Gson 反序列化，字段全可空，空标题/艺术家/专辑给中文兜底；配套 `JamendoTrackDtoTest`（仪器测试，离线 JSON）。
+- 自建服务、`ServerConfig`、手写 DTO 解析均已弃用；若后续更换曲库，只需新增一个 `RemoteMusicDataSource` 实现。
 
 ### 4.3 Repository
 
@@ -207,7 +209,7 @@ combine(
 1. `AudioFileFilter` 与纯 JVM 单元测试。
 2. SAF 文件夹选择、持久化授权与 `scan_folder` 表读写。
 3. `SafLocalMusicDataSource`（递归扫描 + 元数据），替换 `FakeLocalMusicDataSource`。
-4. Jamendo 网络数据源与 `JamendoTrackDto`，替换假远程源。
+4. Jamendo 网络数据源与 `JamendoTrackDto`，替换假远程源。（2026-12-03 内部实现改为 Retrofit 2.12 + Gson，接口与测试未变）
 5. `MusicRepository` 聚合（双缓存、`Mutex` 防重入、分页、`searchLocal`）与单元测试。
 6. 歌单 / 收藏 / 播放历史 Repository + Room 迁移（v1 → v2）。
 7. 第二批（2026-12-03）：网络搜索 `searchRemote` / `searchSongs`；文件夹分组 `observeFolderGroups` 与 `folder` 相对路径；收藏 `toggleFavorite` 单事务原子翻转。

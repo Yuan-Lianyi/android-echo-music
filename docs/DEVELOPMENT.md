@@ -40,7 +40,7 @@
 | 播放 | Media3（ExoPlayer + MediaSessionService） | 官方推荐，后台播放与通知栏控制开箱即用 |
 | 数据 | Room + Repository | 授权文件夹、歌单、收藏、播放历史持久化 |
 | 本地文件 | SAF（Storage Access Framework） | 用户选择文件夹，持久化只读 tree URI，不默认全量扫描 |
-| 网络 | `HttpURLConnection` + Jamendo 公开 API（实际实现；未引入 Retrofit/OkHttp） | 分页请求 `api.jamendo.com/v3.0/tracks`，`JamendoTrackDto` 手写解析后映射为 `RemoteSong`；`JAMENDO_CLIENT_ID` 放 `local.properties`，经 `BuildConfig` 注入 |
+| 网络 | **Retrofit 2.12 + Gson（converter-gson）** + Jamendo 公开 API | 声明式 `JamendoApi` 分页请求 `api.jamendo.com/v3.0/tracks`（`offset = page * size`）；Gson 反序列化带 `@SerializedName` 的 DTO 后映射为 `RemoteSong`，`@Keep` 保证 R8 后仍可解析；`JAMENDO_CLIENT_ID` 放 `local.properties`，经 `BuildConfig` 注入。2026-12-03 由 `HttpURLConnection` + 手写 `JSONObject` 切换而来，`RemoteMusicDataSource` 接口与上层调用不变 |
 | 异步 | Kotlin Coroutines + Flow | 扫描、网络请求、播放状态统一用 Flow 暴露 |
 | 图片 | Coil | 专辑封面加载与缓存 |
 | 导航 | Navigation Component | 单 Activity + 多 Fragment |
@@ -149,7 +149,7 @@ Playback: MediaController ←→ MediaSessionService（ExoPlayer）
 com.example.android_echo_music
 ├── data/                 # 【B】数据层
 │   ├── local/            #   SAF 文件夹选择、DocumentsContract 扫描、元数据读取
-│   ├── remote/           #   HttpURLConnection、JamendoTrackDto、RemoteMusicDataSource
+│   ├── remote/           #   JamendoApi（Retrofit）、Gson DTO、RemoteMusicDataSource
 │   ├── db/               #   Room Entity / Dao / Database
 │   ├── model/            #   Playable、LocalSong、RemoteSong、Playlist、PlayHistory
 │   └── repository/       #   MusicRepository、PlaylistRepository
