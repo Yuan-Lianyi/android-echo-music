@@ -1,26 +1,42 @@
 package com.example.android_echo_music.data.remote
 
-import android.util.Log
 import com.example.android_echo_music.BuildConfig
 import com.example.android_echo_music.data.model.RemoteSong
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.google.gson.JsonSyntaxException
+import okhttp3.OkHttpClient
+import retrofit2.HttpException
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
 
 /**
  * 基于 Jamendo Tracks 的远程音乐数据源。
  *
- * 不引入 Retrofit/OkHttp，先使用 Android 内置 HttpURLConnection，
- * 保持课程项目依赖简单。
+ * 请求方式对齐课程实验 8：Retrofit + Gson。
+ * - 接口声明见 [JamendoApi]，参数用 `@Query`，URL 拼接与编码交给 Retrofit；
+ * - 响应由 `converter-gson` 直接反序列化为 [JamendoResponse]；
+ * - `suspend` 方法由 Retrofit 内部调度到 OkHttp 线程池，不再需要手写 `withContext(IO)`。
+ *
+ * 对上层保持原有契约：构造函数仍是无参，抛出的失败仍是 [IOException]，
+ * 因此 [MusicRepositoryImpl] 与 UI 不需要任何改动。
  */
-class JamendoRemoteMusicDataSource : RemoteMusicDataSource {
+class JamendoRemoteMusicDataSource(
+    private val api: JamendoApi = defaultJamendoApi()
+) : RemoteMusicDataSource {
 
     override suspend fun fetchPage(page: Int, size: Int): List<RemoteSong> {
         if (page < 0 || size <= 0) return emptyList()
-        return request(buildUrl(page, size, extraParams = emptyMap()))
+        return request {
+            api.tracks(
+                clientId = requireClientId(),
+                offset = page * size,
+                limit = size,
+                audioFormat = AUDIO_FORMAT,
+                imageSize = IMAGE_SIZE,
+                type = TRACK_TYPE
+            )
+        }
     }
 
     override suspend fun searchSongs(
@@ -29,78 +45,67 @@ class JamendoRemoteMusicDataSource : RemoteMusicDataSource {
         size: Int
     ): List<RemoteSong> {
         if (page < 0 || size <= 0) return emptyList()
-        val trimmedKeyword = keyword.trim()
-        if (trimmedKeyword.isEmpty()) return emptyList()
-        // Jamendo tracks 的自由文本检索参数是 search，会同时匹配歌名 / 专辑 / 艺术家 / 标签；
-        // 注意没有 fuzzysearch 参数（fuzzytags 只用于标签），传错会退化成默认热门列表。
-        return request(
-            buildUrl(page, size, extraParams = mapOf("search" to trimmedKeyword))
-        )
+        val query = keyword.trim()
+        if (query.isEmpty()) return emptyList()
+        // Jamendo 的自由文本检索参数是 search（会匹配歌名 / 专辑 / 艺术家 / 标签），
+        // 没有 fuzzysearch 参数；传错会退化成默认热门列表。
+        return request {
+            api.tracks(
+                clientId = requireClientId(),
+                offset = page * size,
+                limit = size,
+                audioFormat = AUDIO_FORMAT,
+                imageSize = IMAGE_SIZE,
+                type = TRACK_TYPE,
+                search = query
+            )
+        }
     }
 
-    private suspend fun request(url: String): List<RemoteSong> =
-        withContext(Dispatchers.IO) {
-            if (BuildConfig.JAMENDO_CLIENT_ID.isBlank()) {
-                val error = IllegalStateException(
-                    "JAMENDO_CLIENT_ID is missing：local.properties 未配置或未重新构建"
-                )
-                Log.e(TAG, "request failed: url=$url", error)
-                throw error
-            }
-
-            val connection = (URL(url).openConnection() as HttpURLConnection)
-                .apply {
-                    requestMethod = "GET"
-                    connectTimeout = 10_000
-                    readTimeout = 10_000
-                    setRequestProperty("Accept", "application/json")
-                }
-
-            try {
-                if (connection.responseCode !in 200..299) {
-                    val body = connection.errorStream?.bufferedReader()?.use { it.readText() }
-                        .orEmpty()
-                        .take(300)
-                    throw IOException("HTTP ${connection.responseCode} $body")
-                }
-                val body = connection.inputStream.bufferedReader().readText()
-                JamendoTrackDto.listFrom(body).map { it.toRemoteSong() }
-            } catch (e: Exception) {
-                // 首页只显示统一错误态，这里把真实原因打进 logcat，便于定位
-                Log.e(TAG, "request failed: url=$url", e)
-                throw e
-            } finally {
-                connection.disconnect()
-            }
+    /**
+     * 统一异常翻译：Retrofit/OkHttp 抛出的框架异常收敛回原契约里的 [IOException]，
+     * 使 `MusicRepositoryImpl` 与 ViewModel 的错误处理保持原样。
+     */
+    private suspend fun request(call: suspend () -> JamendoResponse): List<RemoteSong> =
+        try {
+            call().tracksOrThrow().map { it.toRemoteSong() }
+        } catch (e: HttpException) {
+            throw IOException("HTTP ${e.code()}", e)
+        } catch (e: JsonSyntaxException) {
+            throw IOException("Invalid Jamendo JSON: ${e.message}", e)
         }
 
-    private fun buildUrl(
-        page: Int,
-        size: Int,
-        extraParams: Map<String, String>
-    ): String {
-        val parameters = linkedMapOf(
-            "client_id" to BuildConfig.JAMENDO_CLIENT_ID,
-            "format" to "json",
-            "offset" to (page * size).toString(),
-            "limit" to size.toString(),
-            "audioformat" to "mp32",
-            "imagesize" to "300",
-            "type" to "single albumtrack"
-        )
-parameters.putAll(extraParams)
-        return parameters.entries.joinToString(
-            separator = "&",
-            prefix = "$BASE_URL?"
-        ) { entry ->
-            val key = URLEncoder.encode(entry.key, Charsets.UTF_8.name())
-            val value = URLEncoder.encode(entry.value, Charsets.UTF_8.name())
-            "$key=$value"
-        }
+    private fun requireClientId(): String {
+        val clientId = BuildConfig.JAMENDO_CLIENT_ID
+        check(clientId.isNotBlank()) { "JAMENDO_CLIENT_ID is missing" }
+        return clientId
     }
 
     private companion object {
-        const val TAG = "JamendoRemote"
-        const val BASE_URL = "https://api.jamendo.com/v3.0/tracks/"
+        const val AUDIO_FORMAT = "mp32"
+        const val IMAGE_SIZE = 300
+        const val TRACK_TYPE = "single albumtrack"
     }
+}
+
+private const val JAMENDO_BASE_URL = "https://api.jamendo.com/"
+private const val TIMEOUT_SECONDS = 10L
+
+/**
+ * 默认 Retrofit 客户端：10s 连接 / 读取超时，Gson 作为转换器。
+ *
+ * 抽成顶层函数而不是写在类里，方便单元测试注入自定义 [JamendoApi] 实现。
+ */
+private fun defaultJamendoApi(): JamendoApi {
+    val client = OkHttpClient.Builder()
+        .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .build()
+
+    return Retrofit.Builder()
+        .baseUrl(JAMENDO_BASE_URL)
+        .client(client)
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+        .create(JamendoApi::class.java)
 }
