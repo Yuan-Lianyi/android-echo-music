@@ -37,6 +37,20 @@ interface MusicRepository {
     /** 按歌名 / 艺术家 / 专辑模糊搜索本地歌曲。 */
     fun searchLocal(keyword: String): Flow<List<Playable>>
 
+    /**
+     * 按关键词搜索网络歌曲（歌名 / 艺术家 / 专辑模糊匹配），返回首屏结果。
+     *
+     * 与 [searchLocal] 是两条独立链路，由调用方决定是否合并展示；
+     * 关键词为空白时发射空列表。
+     */
+    fun searchRemote(keyword: String): Flow<List<Playable>>
+
+    /**
+     * 按文件夹分组的本地歌曲：key 为相对路径文件夹名，value 为该文件夹内歌曲，
+     * 结果按文件夹名排序，供文件夹视图（F18）渲染。
+     */
+    fun observeFolderGroups(): Flow<Map<String, List<Playable>>>
+
     companion object {
         const val DEFAULT_PAGE_SIZE = 20
     }

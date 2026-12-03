@@ -2,8 +2,9 @@
 
 > 范围：SAF 文件夹扫描、网络歌曲数据源、Room 数据库、Repository 边界与数据库迁移。
 > 架构决策：见 [ADR 0001](adr/0001-playable-hybrid-music-architecture.md)。
-> 当前代码状态：Room v2 已合入；`Playable`、`scan_folder`、v1 → v2 迁移与本地 / 网络数据源拆分已落地。
-> SAF 扫描与 Retrofit 远程实现仍待接入，当前由 `FakeLocalMusicDataSource`、`FakeRemoteMusicDataSource` 提供演示数据。
+> 当前代码状态（2026-12-03 校正）：Room v2、`Playable` 契约、`scan_folder`、v1 → v2 迁移均已合入；
+> SAF 扫描（`SafLocalMusicDataSource`）、Jamendo 网络数据源（`JamendoRemoteMusicDataSource`）、Repository 聚合全部落地，`FakeLocalMusicDataSource` 已不再挂载。
+> 分层边界：`data/**` 与契约由 B 维护，`ui/**` 由 C 维护；本文件只讨论数据层，不涉及界面实现。
 
 ## 1. 数据来源边界
 
@@ -21,11 +22,13 @@
 
 ### 1.2 网络歌曲
 
-- 来源：自建 Java 服务，第一版建议使用 Spring Boot。
-- 服务端第一版使用静态 JSON、静态音频和静态封面，不强制引入 MySQL。
-- Android 侧通过 Retrofit/OkHttp 请求接口，并将 DTO 映射为 `RemoteSong`。
-- 播放时使用服务端返回的音频 URL，由 ExoPlayer 流式播放。
-- 后续接入 Jamendo 等公开 API 时，也通过 RemoteMusicDataSource 统一适配。
+- 来源：Jamendo 公开 API（`https://api.jamendo.com/v3.0/tracks/`），取代原规划的“自建 Spring Boot 服务”。
+- Android 侧用系统内置 `HttpURLConnection` 请求，不引入 Retrofit/OkHttp，减少课程项目的依赖与构建成本。
+- 响应由 `JamendoTrackDto` 手写 `JSONObject` 解析（校验 `headers.code`），映射为 `RemoteSong`。
+- `JAMENDO_CLIENT_ID` 放 `local.properties`，经 `BuildConfig` 注入，不入库。
+- 分页协议：`offset = page * size`、`limit = size`，默认每页 20 首（`MusicRepository.DEFAULT_PAGE_SIZE`）。
+- 播放时使用接口返回的音频 URL（`audio`），由 ExoPlayer 流式播放。
+- 后续若换其他公开曲库或自建服务，只需替换 `RemoteMusicDataSource` 实现，上层不变。
 
 ### 1.3 用户产生的结构化数据
 
@@ -121,31 +124,22 @@ interface Playable {
 
 ### 4.1 本地数据源
 
-当前：
+已落地：
 
 - `LocalMusicDataSource`：本地扫描契约，只返回 `LocalSong`。
-- `FakeLocalMusicDataSource`：演示数据，SAF 实现完成后删除。
-
-待新增：
-
-- `FolderPicker`：封装 SAF 文件夹选择与持久化授权。
-- `SafMusicSource`：封装 `DocumentsContract` 递归扫描，实现 `LocalMusicDataSource`。
-- `AudioMetadataReader`：基于 `MediaMetadataRetriever` 读取元数据。
-- `AudioFileFilter`：封装 MIME、扩展名、时长等过滤规则。
+- `SafLocalMusicDataSource`：实现 `DocumentsContract` 递归扫描 + `MediaMetadataRetriever` 读元数据，按标题排序、`distinctBy` 去重；子目录歌曲的 `folder` 记录为相对路径（`根目录/子目录/...`）。
+- `FolderPermissionManager`：封装 `takePersistableUriPermission`（只申请读权限）与文件夹显示名解析。
+- `AudioFileFilter`：封装 MIME / 扩展名判定与 `< 30s` 短音频过滤，配套 `AudioFileFilterTest`。
+- `FakeLocalMusicDataSource`：W1 时期的演示实现，现已不在 `AppContainer` 中挂载，仅留作接口示例。
 
 ### 4.2 网络数据源
 
-当前：
+已落地：
 
-- `RemoteMusicDataSource`：网络分页契约，只返回 `RemoteSong`。
-- `FakeRemoteMusicDataSource`：模拟服务端分页与网络延迟，接入真实服务后删除。
-
-待新增：
-
-- `RemoteMusicApi`：Retrofit 接口定义。
-- `RemoteSongDto`：服务端返回对象。
-- `RemoteMusicDataSource` 的 Retrofit 实现：分页、搜索、DTO 到 `RemoteSong` 的映射。
-- `ServerConfig`：集中管理 Base URL、超时时间和分页大小。
+- `RemoteMusicDataSource`：网络契约，`fetchPage(page, size)` 分页拉取；`searchSongs(keyword, page, size)` 按关键词模糊搜索，只返回 `RemoteSong`。
+- `JamendoRemoteMusicDataSource`：`HttpURLConnection` 实现，10s 超时，非 2xx 抛 `IOException`，`client_id` 缺失时抛 `IllegalStateException`；搜索请求追加 `fuzzysearch` 参数。
+- `JamendoTrackDto`：手写 `JSONObject` 解析，配套 `JamendoTrackDtoTest`。
+- 原计划的 Retrofit/OkHttp、`RemoteMusicApi`、`ServerConfig`、自建服务均未采用，若后续切换只需新增一个 `RemoteMusicDataSource` 实现。
 
 ### 4.3 Repository
 
@@ -158,8 +152,13 @@ interface MusicRepository {
     suspend fun refreshLocalSongs(): Int
     suspend fun refreshRemoteSongs(page: Int, size: Int): List<Playable>
     fun searchLocal(keyword: String): Flow<List<Playable>>
+    fun searchRemote(keyword: String): Flow<List<Playable>>
+    fun observeFolderGroups(): Flow<Map<String, List<Playable>>>
 }
 ```
+
+- `searchRemote`：网络歌曲模糊搜索（歌名 / 艺术家 / 专辑），与 `searchLocal` 是两条独立链路，是否合并展示由 UI 决定；空白关键词发射空列表。
+- `observeFolderGroups`：本地歌曲按 `folder` 相对路径分组，key 排序，供文件夹视图使用。
 
 `PlaylistRepository` 继续负责歌单、收藏和历史，UI/ViewModel 只依赖 Repository 接口，不直接使用 DAO、SAF 或 Retrofit。
 
@@ -203,10 +202,20 @@ combine(
 
 ## 8. B 的后续顺序
 
-1. 新增 `AudioFileFilter` 和纯 JVM 单元测试。
-2. 新增 SAF 文件夹选择、持久化授权和 `scan_folder` 表的读写。
-3. 实现 `SafMusicSource` 与元数据读取，替换 `FakeLocalMusicDataSource`。
-4. 新增网络权限、Retrofit/OkHttp 依赖和 DTO。
-5. 搭建 Spring Boot 模拟服务，提供分页歌曲接口和示例音频。
-6. 用 Retrofit 实现替换 `FakeRemoteMusicDataSource`。
-7. 收藏、历史和搜索统一改为 `Playable` 后接入 UI（数据契约已就绪）。
+已完成（截至 2026-12-03）：
+
+1. `AudioFileFilter` 与纯 JVM 单元测试。
+2. SAF 文件夹选择、持久化授权与 `scan_folder` 表读写。
+3. `SafLocalMusicDataSource`（递归扫描 + 元数据），替换 `FakeLocalMusicDataSource`。
+4. Jamendo 网络数据源与 `JamendoTrackDto`，替换假远程源。
+5. `MusicRepository` 聚合（双缓存、`Mutex` 防重入、分页、`searchLocal`）与单元测试。
+6. 歌单 / 收藏 / 播放历史 Repository + Room 迁移（v1 → v2）。
+7. 第二批（2026-12-03）：网络搜索 `searchRemote` / `searchSongs`；文件夹分组 `observeFolderGroups` 与 `folder` 相对路径；收藏 `toggleFavorite` 单事务原子翻转。
+
+剩余（按优先级）：
+
+1. 本地封面：`albumArtUri` 目前恒为 `null`，可取自 `DocumentsContract` 缩略图或同目录 `cover.jpg`。
+2. 扫描进度：改为 Flow 分段 emit 并上报进度，支撑“1000 首不掉帧、可显示进度”的验收项。
+3. 失效降级：授权文件夹被删、文档 URI 失效时捕获 `SecurityException` / 空 Cursor 并标记。
+4. 专辑 / 艺术家聚合：按 album、artist 分组（folder 分组已完成），供 C 的专辑、艺术家视图消费（界面归 C）。
+5. 收藏界面入口：数据接口 `observeIsFavorite`、`toggleFavorite`、`observeFavoriteMediaIds` 已就绪，等待 C 接入。

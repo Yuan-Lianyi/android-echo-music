@@ -108,11 +108,9 @@ class PlaylistRepositoryImpl(
     }
 
     override suspend fun toggleFavorite(mediaId: String, source: MusicSource) {
-        val currentlyFavorite = favoriteDao.isFavorite(mediaId)
-        setFavorite(
+        favoriteDao.toggle(
             mediaId = mediaId,
-            source = source,
-            favorite = !currentlyFavorite,
+            source = source.name,
             now = System.currentTimeMillis()
         )
     }

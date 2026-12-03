@@ -17,14 +17,32 @@ import java.net.URLEncoder
  */
 class JamendoRemoteMusicDataSource : RemoteMusicDataSource {
 
-    override suspend fun fetchPage(page: Int, size: Int): List<RemoteSong> =
+    override suspend fun fetchPage(page: Int, size: Int): List<RemoteSong> {
+        if (page < 0 || size <= 0) return emptyList()
+        return request(buildUrl(page, size, extraParams = emptyMap()))
+    }
+
+    override suspend fun searchSongs(
+        keyword: String,
+        page: Int,
+        size: Int
+    ): List<RemoteSong> {
+        if (page < 0 || size <= 0) return emptyList()
+        val trimmedKeyword = keyword.trim()
+        if (trimmedKeyword.isEmpty()) return emptyList()
+        // fuzzysearch 跨歌名 / 艺术家 / 专辑做模糊匹配，对应 F12 的数据侧能力
+        return request(
+            buildUrl(page, size, extraParams = mapOf("fuzzysearch" to trimmedKeyword))
+        )
+    }
+
+    private suspend fun request(url: String): List<RemoteSong> =
         withContext(Dispatchers.IO) {
-            if (page < 0 || size <= 0) return@withContext emptyList()
             if (BuildConfig.JAMENDO_CLIENT_ID.isBlank()) {
                 throw IllegalStateException("JAMENDO_CLIENT_ID is missing")
             }
 
-            val connection = (URL(buildUrl(page, size)).openConnection() as HttpURLConnection)
+            val connection = (URL(url).openConnection() as HttpURLConnection)
                 .apply {
                     requestMethod = "GET"
                     connectTimeout = 10_000
@@ -43,7 +61,11 @@ class JamendoRemoteMusicDataSource : RemoteMusicDataSource {
             }
         }
 
-    private fun buildUrl(page: Int, size: Int): String {
+    private fun buildUrl(
+        page: Int,
+        size: Int,
+        extraParams: Map<String, String>
+    ): String {
         val parameters = linkedMapOf(
             "client_id" to BuildConfig.JAMENDO_CLIENT_ID,
             "format" to "json",
@@ -53,7 +75,9 @@ class JamendoRemoteMusicDataSource : RemoteMusicDataSource {
             "imagesize" to "300",
             "type" to "single albumtrack"
         )
+        parameters.putAll(extraParams)
         return parameters.entries.joinToString(
+            separator = "&",
             prefix = "$BASE_URL?"
         ) { entry ->
             val key = URLEncoder.encode(entry.key, Charsets.UTF_8.name())

@@ -67,7 +67,9 @@ class SafLocalMusicDataSource(
                 )
 
                 if (mimeType == DocumentsContract.Document.MIME_TYPE_DIR) {
-                    result += scanDocument(treeUri, childDocumentId, folder)
+                    // 向下传递真实相对路径（根目录/子目录/...），支撑文件夹视图分组
+                    val childFolder = "$folder/$displayName"
+                    result += scanDocument(treeUri, childDocumentId, childFolder)
                 } else if (audioFileFilter.isAudio(mimeType, displayName)) {
                     val documentUri = DocumentsContract.buildDocumentUriUsingTree(
                         treeUri,

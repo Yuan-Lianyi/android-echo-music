@@ -6,6 +6,8 @@ import com.example.android_echo_music.data.remote.RemoteMusicDataSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
@@ -26,6 +28,10 @@ class MusicRepositoryImpl(
 
     private val localSongs = MutableStateFlow<List<Playable>>(emptyList())
     private val remoteSongs = MutableStateFlow<List<Playable>>(emptyList())
+
+    private companion object {
+        const val UNKNOWN_FOLDER = "未分类"
+    }
 
     private val localRefreshMutex = Mutex()
     private val remoteRefreshMutex = Mutex()
@@ -60,4 +66,25 @@ class MusicRepositoryImpl(
             }
         }
     }
+
+    override fun searchRemote(keyword: String): Flow<List<Playable>> {
+        val query = keyword.trim()
+        if (query.isEmpty()) return flowOf(emptyList())
+        return flow {
+            emit(
+                remoteDataSource.searchSongs(
+                    keyword = query,
+                    page = 0,
+                    size = MusicRepository.DEFAULT_PAGE_SIZE
+                )
+            )
+        }
+    }
+
+    override fun observeFolderGroups(): Flow<Map<String, List<Playable>>> =
+        localSongs.map { songs ->
+            songs
+                .groupBy { it.folder.ifBlank { UNKNOWN_FOLDER } }
+                .toSortedMap()
+        }
 }
