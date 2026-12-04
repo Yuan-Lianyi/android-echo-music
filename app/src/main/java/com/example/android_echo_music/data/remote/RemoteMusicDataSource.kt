@@ -18,7 +18,7 @@ interface RemoteMusicDataSource {
     suspend fun fetchPage(page: Int, size: Int): List<RemoteSong>
 
     /**
-     * 按关键词搜索歌曲（歌名 / 艺术家 / 专辑模糊匹配）。
+     * 按歌名搜索歌曲（只匹配曲目名，不看艺术家 / 专辑）。
      *
      * @param keyword 非空关键词；空白时调用方应直接得到空结果。
      * @param page 从 0 开始。

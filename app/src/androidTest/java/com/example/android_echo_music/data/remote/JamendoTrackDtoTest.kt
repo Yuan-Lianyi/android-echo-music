@@ -24,7 +24,9 @@ class JamendoTrackDtoTest {
                   "artist_name": "Test Artist",
                   "album_name": "Test Album",
                   "audio": "https://example.com/song.mp3",
-                  "image": "https://example.com/cover.jpg"
+                  "image": "https://example.com/cover.jpg",
+                  "audiodownload": "https://example.com/download.mp3",
+                  "audiodownload_allowed": true
                 }
               ]
             }
@@ -40,6 +42,34 @@ class JamendoTrackDtoTest {
         assertEquals("https://example.com/song.mp3", song.mediaUri)
         assertEquals("https://example.com/cover.jpg", song.albumArtUri)
         assertEquals(MusicSource.REMOTE, song.source)
+        assertEquals("https://example.com/download.mp3", song.downloadUri)
+        assertEquals(true, song.downloadAllowed)
+    }
+
+    @Test
+    fun disallowedDownloadClearsOfficialUrl() {
+        val json = """
+            {
+              "headers": { "code": 0 },
+              "results": [
+                {
+                  "id": "789",
+                  "name": "No Download",
+                  "duration": 90,
+                  "artist_name": "Artist",
+                  "album_name": "Album",
+                  "audio": "https://example.com/stream.mp3",
+                  "audiodownload": "https://example.com/download.mp3",
+                  "audiodownload_allowed": false
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val song = JamendoTrackDto.listFrom(json).single().toRemoteSong()
+
+        assertEquals(null, song.downloadUri)
+        assertEquals(false, song.downloadAllowed)
     }
 
     @Test

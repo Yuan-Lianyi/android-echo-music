@@ -15,7 +15,8 @@ interface JamendoApi {
      * 拉取一页歌曲。
      *
      * @param offset 偏移量，等于 `page * size`（Jamendo 用偏移量而非页码分页）。
-     * @param search 非空时追加 `search`，Jamendo 自由文本检索（歌名 / 专辑 / 艺术家 / 标签）。
+     * @param nameSearch 非空时按歌名检索（`namesearch`），只匹配曲目名，不搜艺术家 / 专辑 / 标签。
+     *   注意该参数服务端要求至少 2 字节，单字符查询需由调用方补齐（见 `nameSearchParam`）。
      */
     @GET("v3.0/tracks/")
     suspend fun tracks(
@@ -25,6 +26,6 @@ interface JamendoApi {
         @Query("audioformat") audioFormat: String,
         @Query("imagesize") imageSize: Int,
         @Query("type") type: String,
-        @Query("search") search: String? = null
+        @Query("namesearch") nameSearch: String? = null
     ): JamendoResponse
 }

@@ -14,7 +14,11 @@ data class RemoteSong(
     override val durationMs: Long,
     override val mediaUri: String,
     override val albumArtUri: String? = null,
-    override val folder: String = ""
+    override val folder: String = "",
+    /** Jamendo 官方下载地址（`audiodownload`），为空时下载退回 [mediaUri]。 */
+    override val downloadUri: String? = null,
+    /** Jamendo `audiodownload_allowed`；false 表示版权方不允许下载。 */
+    override val downloadAllowed: Boolean = true
 ) : Playable {
 
     override val source: MusicSource = MusicSource.REMOTE

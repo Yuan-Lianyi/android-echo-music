@@ -21,7 +21,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * 网络歌曲下载与本地缓存（[C] 维护）。
+ * 网络歌曲下载与本地缓存。
+ *
+ * 下载地址优先取 Jamendo 官方 `audiodownload`（`audiodownload_allowed=false` 的曲目直接跳过），
+ * 没有官方地址时才退回 `mediaUri` 流地址。
  *
  * 文件落在应用私有外部目录 `Music/我的下载/`，不需要存储权限：
  * - 下载完成后写一份同名 `.json` 侧车文件保存标题 / 艺术家 / 时长 / 封面；
@@ -49,7 +52,8 @@ class MusicDownloadRepository(
     }
 
     override fun download(song: Playable) {
-        if (song.source != MusicSource.REMOTE || song.mediaUri.isBlank()) return
+        if (song.source != MusicSource.REMOTE || !song.downloadAllowed) return
+        val downloadUrl = downloadUrlOf(song) ?: return
         if (_states.value[song.mediaId] is DownloadState.Downloading) return
         if (fileFor(song).exists()) {
             _states.update { it + (song.mediaId to DownloadState.Downloaded) }
@@ -57,8 +61,16 @@ class MusicDownloadRepository(
         }
 
         _states.update { it + (song.mediaId to DownloadState.Downloading(0)) }
-        scope.launch { performDownload(song) }
+        scope.launch { performDownload(song, downloadUrl) }
     }
+
+    /**
+     * 下载地址优先取 Jamendo 官方 `audiodownload`：直链 MP3、不带签名参数、长期有效；
+     * 旧版收藏 / 歌单回退对象没有官方地址时，才退回 `mediaUri` 流地址。
+     */
+    private fun downloadUrlOf(song: Playable): String? =
+        song.downloadUri?.takeIf { it.isNotBlank() }
+            ?: song.mediaUri.takeIf { it.isNotBlank() }
 
     /** 扫描下载目录，供 [com.example.android_echo_music.data.local.DownloadedMusicDataSource] 合并进本地曲库。 */
     suspend fun scanSongs(): List<LocalSong> = withContext(Dispatchers.IO) {
@@ -77,10 +89,10 @@ class MusicDownloadRepository(
         songs.sortedBy { it.title.lowercase() }
     }
 
-    private suspend fun performDownload(song: Playable) = withContext(Dispatchers.IO) {
+    private suspend fun performDownload(song: Playable, url: String) = withContext(Dispatchers.IO) {
         val target = fileFor(song)
         val partial = File(directory, target.name + ".part")
-        val connection = (URL(song.mediaUri).openConnection() as HttpURLConnection).apply {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 30_000
             instanceFollowRedirects = true

@@ -1,5 +1,6 @@
 package com.example.android_echo_music.ui.search
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.android_echo_music.data.model.Playable
@@ -101,6 +102,7 @@ class SearchViewModel(
                     .onFailure { error ->
                         // 输入变化会取消上一次搜索，取消异常必须继续向上抛，不能当成搜索失败
                         if (error is CancellationException) throw error
+                        Log.w(TAG, "网络搜索失败：keyword=$keyword", error)
                     }
                 emit(
                     result.fold(
@@ -116,6 +118,7 @@ class SearchViewModel(
         if (songs.isEmpty()) SearchUiState.Empty(keyword) else SearchUiState.Content(songs)
 
     private companion object {
+        const val TAG = "SearchViewModel"
         const val DEBOUNCE_MS = 250L
     }
 }

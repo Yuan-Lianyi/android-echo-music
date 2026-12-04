@@ -134,6 +134,9 @@ class MusicRepositoryImplTest {
 
         assertEquals(1, results.size)
         assertEquals(LocalSong.mediaIdOf("doc-1"), results.single().mediaId)
+        // 只按歌名匹配：艺术家 / 专辑命中不算搜索结果
+        assertTrue(repository.searchLocal("本地歌手").first().isEmpty())
+        assertTrue(repository.searchLocal("本地专辑").first().isEmpty())
         assertTrue(repository.searchLocal("  ").first().isEmpty())
     }
 

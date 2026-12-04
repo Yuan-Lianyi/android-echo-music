@@ -45,4 +45,15 @@ interface Playable {
 
     /** 所在文件夹 / 分类，列表分组和展示用；网络歌曲可为空串。 */
     val folder: String
+
+    /**
+     * 官方下载地址；为空表示没有可用的官方链接。
+     *
+     * 目前只有网络歌曲（Jamendo `audiodownload`）会提供；
+     * 本地歌与旧版收藏回退对象默认无此地址，下载时退回 [mediaUri]。
+     */
+    val downloadUri: String? get() = null
+
+    /** 服务端是否允许下载；明确禁止时 UI 不展示下载入口。 */
+    val downloadAllowed: Boolean get() = true
 }
