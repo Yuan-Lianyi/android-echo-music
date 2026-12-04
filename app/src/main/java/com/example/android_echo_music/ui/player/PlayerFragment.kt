@@ -119,9 +119,9 @@ class PlayerFragment : Fragment() {
         }
     }
 
-    /** 下载按钮只对网络歌曲显示：下载中 / 已下载时禁用，避免重复请求。 */
+    /** 下载按钮只对允许下载的网络歌曲显示：下载中 / 已下载时禁用，避免重复请求。 */
     private fun renderDownload(song: Playable?) {
-        if (song == null || song.source != MusicSource.REMOTE) {
+        if (song == null || song.source != MusicSource.REMOTE || !song.downloadAllowed) {
             binding.downloadActionButton.isVisible = false
             return
         }

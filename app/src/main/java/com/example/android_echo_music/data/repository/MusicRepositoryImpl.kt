@@ -59,11 +59,7 @@ class MusicRepositoryImpl(
         val query = keyword.trim()
         if (query.isEmpty()) return localSongs.map { emptyList() }
         return localSongs.map { songs ->
-            songs.filter { song ->
-                song.title.contains(query, ignoreCase = true) ||
-                    song.artist.contains(query, ignoreCase = true) ||
-                    song.album.contains(query, ignoreCase = true)
-            }
+            songs.filter { song -> song.title.contains(query, ignoreCase = true) }
         }
     }
 

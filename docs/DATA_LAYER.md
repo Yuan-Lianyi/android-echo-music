@@ -139,17 +139,17 @@ v3 起收藏同时保存歌曲元数据，`observeFavoriteSongs()` 因此不依�
 - `SafLocalMusicDataSource`：实现 `DocumentsContract` 递归扫描 + `MediaMetadataRetriever` 读元数据，按标题排序、`distinctBy` 去重；子目录歌曲的 `folder` 记录为相对路径（`根目录/子目录/...`）。
 - `FolderPermissionManager`：封装 `takePersistableUriPermission`（只申请读权限）与文件夹显示名解析。
 - `AudioFileFilter`：封装 MIME / 扩展名判定与 `< 30s` 短音频过滤，配套 `AudioFileFilterTest`。
-- `MusicDownloadRepository`：下载网络歌曲到应用私有目录 `Music/我的下载`，写入同名 `.json` 侧车元数据；`DownloadedMusicDataSource` 把目录还原成 `LocalSong`（`folder = "我的下载"`），再由 `CompositeLocalMusicDataSource` 与 SAF 结果合并。
+- `MusicDownloadRepository`：优先使用 Jamendo 官方 `audiodownload` 直链（`audiodownload_allowed=false` 的曲目直接跳过），旧收藏等没有官方地址时退回流地址；下载到应用私有目录 `Music/我的下载`，写入同名 `.json` 侧车元数据；`DownloadedMusicDataSource` 把目录还原成 `LocalSong`（`folder = "我的下载"`），再由 `CompositeLocalMusicDataSource` 与 SAF 结果合并。
 - `FakeLocalMusicDataSource`：W1 时期的演示实现，现已不在 `AppContainer` 中挂载，仅留作接口示例。
 
 ### 4.2 网络数据源
 
 已落地：
 
-- `RemoteMusicDataSource`：网络契约，`fetchPage(page, size)` 分页拉取；`searchSongs(keyword, page, size)` 按关键词模糊搜索，只返回 `RemoteSong`。
-- `JamendoApi`：Retrofit 声明式接口，`@GET("v3.0/tracks/")` + `@Query`（`client_id / offset / limit / audioformat / imagesize / type / search`），URL 编码由框架完成。
-- `JamendoRemoteMusicDataSource`：Retrofit 实现，OkHttp 10s 连接/读取超时；`HttpException` / `JsonSyntaxException` 统一翻译为 `IOException`，`client_id` 缺失时抛 `IllegalStateException`；构造函数保持无参，`AppContainer` 与上层零改动。搜索使用 Jamendo 的 `search` 参数（没有 `fuzzysearch`，传错会退化成默认热门列表）。
-- `JamendoTrackDto` / `JamendoResponse`：Gson 反序列化，字段全可空，空标题/艺术家/专辑给中文兜底；配套 `JamendoTrackDtoTest`（仪器测试，离线 JSON）。
+- `RemoteMusicDataSource`：网络契约，`fetchPage(page, size)` 分页拉取；`searchSongs(keyword, page, size)` 按歌名搜索，只返回 `RemoteSong`。
+- `JamendoApi`：Retrofit 声明式接口，`@GET("v3.0/tracks/")` + `@Query`（`client_id / offset / limit / audioformat / imagesize / type / namesearch`，其中 `namesearch` 仅搜索时传），URL 编码由框架完成。
+- `JamendoRemoteMusicDataSource`：Retrofit 实现，OkHttp 10s 连接/读取超时；`HttpException` / `JsonSyntaxException` 统一翻译为 `IOException`，`client_id` 缺失时抛 `IllegalStateException`；构造函数保持无参，`AppContainer` 与上层零改动。搜索使用 Jamendo 的 `namesearch`（只匹配曲目名）；`search` 会同时匹配专辑、艺术家和标签，不用于搜索页。`namesearch` 要求值至少 2 字节，单字节关键词（如 `a`）会自动补 `*` 通过校验（`*` 是子串通配符，不改变匹配结果）。
+- `JamendoTrackDto` / `JamendoResponse`：Gson 反序列化，字段全可空，空标题/艺术家/专辑给中文兜底；封面取 `image` / `album_image`，官方下载地址取 `audiodownload` 并受 `audiodownload_allowed` 控制；配套 `JamendoTrackDtoTest`（仪器测试，离线 JSON）。
 - 自建服务、`ServerConfig`、手写 DTO 解析均已弃用；若后续更换曲库，只需新增一个 `RemoteMusicDataSource` 实现。
 
 ### 4.3 Repository
@@ -168,7 +168,7 @@ interface MusicRepository {
 }
 ```
 
-- `searchRemote`：网络歌曲模糊搜索（歌名 / 艺术家 / 专辑），与 `searchLocal` 是两条独立链路，是否合并展示由 UI 决定；空白关键词发射空列表。
+- `searchRemote`：网络歌曲按歌名搜索（Jamendo `namesearch`），与 `searchLocal` 是两条独立链路，是否合并展示由 UI 决定；空白关键词发射空列表。
 - `observeFolderGroups`：本地歌曲按 `folder` 相对路径分组，key 排序，供文件夹视图使用。
 
 `PlaylistRepository` 继续负责歌单、收藏和历史，UI/ViewModel 只依赖 Repository 接口，不直接使用 DAO、SAF 或 Retrofit。

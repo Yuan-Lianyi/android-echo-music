@@ -47,8 +47,9 @@ class JamendoRemoteMusicDataSource(
         if (page < 0 || size <= 0) return emptyList()
         val query = keyword.trim()
         if (query.isEmpty()) return emptyList()
-        // Jamendo 的自由文本检索参数是 search（会匹配歌名 / 专辑 / 艺术家 / 标签），
-        // 没有 fuzzysearch 参数；传错会退化成默认热门列表。
+        // Jamendo 的 namesearch 要求值至少 2 字节：单个 ASCII 字符（如 "a"）会返回
+        // code=3「minimum length ... is 2」，被上层当成网络失败。见 [nameSearchParam]。
+        val nameSearch = nameSearchParam(query)
         return request {
             api.tracks(
                 clientId = requireClientId(),
@@ -57,7 +58,7 @@ class JamendoRemoteMusicDataSource(
                 audioFormat = AUDIO_FORMAT,
                 imageSize = IMAGE_SIZE,
                 type = TRACK_TYPE,
-                search = query
+                nameSearch = nameSearch
             )
         }
     }
@@ -90,6 +91,16 @@ class JamendoRemoteMusicDataSource(
 
 private const val JAMENDO_BASE_URL = "https://api.jamendo.com/"
 private const val TIMEOUT_SECONDS = 10L
+
+/**
+ * 构造 `namesearch` 参数。
+ *
+ * Jamendo 要求该值至少 2 字节，单字节查询（如 `a` / `1`）会直接返回业务错误；
+ * 服务端的 `*` 是子串通配符，补一个 `*` 既满足长度校验，又不改变匹配语义
+ * （实测 `namesearch=a*` 与 `namesearch=a` 命中同一批歌名）。
+ */
+internal fun nameSearchParam(query: String): String =
+    if (query.toByteArray(Charsets.UTF_8).size < 2) "$query*" else query
 
 /**
  * 默认 Retrofit 客户端：10s 连接 / 读取超时，Gson 作为转换器。

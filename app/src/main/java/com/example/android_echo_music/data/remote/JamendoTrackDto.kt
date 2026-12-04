@@ -49,20 +49,32 @@ data class JamendoTrackDto(
     @SerializedName("album_name") val albumName: String? = null,
     @SerializedName("audio") val audioUrl: String? = null,
     @SerializedName("image") val imageUrl: String? = null,
-    @SerializedName("album_image") val albumImageUrl: String? = null
+    @SerializedName("album_image") val albumImageUrl: String? = null,
+    /** 官方下载地址：GET 直接返回 MP3 文件，无签名参数，比 `audio` 流地址稳定。 */
+    @SerializedName("audiodownload") val audioDownloadUrl: String? = null,
+    /** 版权方是否允许下载；false 时不应提供下载入口。 */
+    @SerializedName("audiodownload_allowed") val audioDownloadAllowed: Boolean? = null
 ) {
 
-    fun toRemoteSong(): RemoteSong = RemoteSong(
-        mediaId = RemoteSong.mediaIdOf(id.orEmpty()),
-        title = name?.takeIf { it.isNotBlank() } ?: "未知歌曲",
-        artist = artistName?.takeIf { it.isNotBlank() } ?: "未知艺术家",
-        album = albumName?.takeIf { it.isNotBlank() } ?: "单曲",
-        durationMs = (durationSeconds ?: 0L) * 1_000L,
-        mediaUri = audioUrl.orEmpty(),
-        albumArtUri = imageUrl?.takeIf { it.isNotBlank() }
-            ?: albumImageUrl?.takeIf { it.isNotBlank() },
-        folder = "Jamendo"
-    )
+    fun toRemoteSong(): RemoteSong {
+        // 缺字段按允许处理（老响应兼容），显式 false 才视为禁止。
+        val downloadAllowed = audioDownloadAllowed != false
+        return RemoteSong(
+            mediaId = RemoteSong.mediaIdOf(id.orEmpty()),
+            title = name?.takeIf { it.isNotBlank() } ?: "未知歌曲",
+            artist = artistName?.takeIf { it.isNotBlank() } ?: "未知艺术家",
+            album = albumName?.takeIf { it.isNotBlank() } ?: "单曲",
+            durationMs = (durationSeconds ?: 0L) * 1_000L,
+            mediaUri = audioUrl.orEmpty(),
+            albumArtUri = imageUrl?.takeIf { it.isNotBlank() }
+                ?: albumImageUrl?.takeIf { it.isNotBlank() },
+            folder = "Jamendo",
+            downloadUri = audioDownloadUrl
+                ?.takeIf { it.isNotBlank() }
+                ?.takeIf { downloadAllowed },
+            downloadAllowed = downloadAllowed
+        )
+    }
 
     companion object {
 

@@ -34,11 +34,11 @@ interface MusicRepository {
         size: Int = DEFAULT_PAGE_SIZE
     ): List<Playable>
 
-    /** 按歌名 / 艺术家 / 专辑模糊搜索本地歌曲。 */
+    /** 按歌名模糊搜索本地歌曲。 */
     fun searchLocal(keyword: String): Flow<List<Playable>>
 
     /**
-     * 按关键词搜索网络歌曲（歌名 / 艺术家 / 专辑模糊匹配），返回首屏结果。
+     * 按歌名搜索网络歌曲（Jamendo `namesearch`），返回首屏结果。
      *
      * 与 [searchLocal] 是两条独立链路，由调用方决定是否合并展示；
      * 关键词为空白时发射空列表。
